@@ -14,6 +14,7 @@ export function menuFor(p) {
   ].filter(Boolean);
   return M.map(m => [...m.slice(0, 4), m[4].filter(Boolean)]);
 }
+export const drawerHooks = { extra: null };
 export const SECTION_ORDER = ['families', 'office', 'welfare', 'community', 'matrimony', 'settings'];
 
 const close = () => document.body.classList.remove('drawer-open');
@@ -29,6 +30,6 @@ export function openDrawer() {
       h('a', { class: 'dr-dash' + (here === '#' || here === '' ? ' on' : ''), href: '#', onclick: close }, h('span', {}, '🏠'), h('b', {}, 'Home'), h('small', {}, 'होम')),
       h('div', { class: 'dr-scroll' }, M.map(([k, ic, en, hd, items]) => h('section', { class: 'dr-sec' + (k === active ? ' open on' : '') },
         h('button', { class: 'dr-title', onclick: e => e.currentTarget.parentElement.classList.toggle('open') }, h('span', { class: 'dr-ic' }, ic), h('b', {}, en), h('small', {}, hd), h('i', { class: 'chev' }, '›')),
-        h('div', { class: 'dr-items' }, items.map(item)))))));
+        h('div', { class: 'dr-items' }, items.map(item)))), drawerHooks.extra ? drawerHooks.extra() : null)));
   document.body.append(d); requestAnimationFrame(() => document.body.classList.add('drawer-open'));
 }

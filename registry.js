@@ -4,6 +4,7 @@ import { sb, h, hi, toast, friendly, pill, state } from './core.js';
 export async function render(main, arg) {
   let status = arg === 'pending' ? 'pending' : arg === 'removed' ? 'removed' : '';
   const q = h('input', { type: 'search', placeholder: 'Name, Family ID, Member ID or mobile · खोजें', autofocus: true });
+  try { const sq = sessionStorage.getItem('reg_q'); if (sq) { q.value = sq; sessionStorage.removeItem('reg_q'); } } catch {}
   const chips = h('div', { class: 'chips' });
   const out = h('div');
   const FIL = [['', 'All'], ['pending', 'Pending'], ['approved', 'Approved'], ['rejected', 'Rejected'], ...(['super_admin', 'location_admin'].includes(state.profile.role) ? [['removed', 'Removed']] : [])];

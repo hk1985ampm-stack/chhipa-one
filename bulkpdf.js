@@ -65,8 +65,8 @@ const MAKERS = {
   async idcards(fams, o) { await loadPdfLibs(); const doc = new window.jspdf.jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' }), L = await prep(o.cfg || getCfg());
     const { split } = await measurer(); const people = []; fams.forEach(f => f.rows.forEach(r => people.push({ f, r, m: r.members })));
     const mx = 3, my = 8, gx = 4, gy = 3;
-    for (let i = 0; i < people.length; i++) { if (i % 8 === 0) { if (i) doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, 210, 297, 'F'); }
-      const k = i % 8, x = mx + (k % 2) * (CW + gx), y = my + Math.floor(k / 2) * (CH + gy), { f, r, m } = people[i];
+    for (let i = 0; i < people.length; i++) { if (i % 6 === 0) { if (i) doc.addPage(); doc.setFillColor(255, 255, 255); doc.rect(0, 0, 210, 297, 'F'); }
+      const k = i % 6, x = mx + (k % 2) * (CW + gx), y = my + Math.floor(k / 2) * (CH + gy), { f, r, m } = people[i];
       drawPdf(doc, idSpec(await cardParts(m, r.relation, f, !!o.photos, f.head && f.head.full_name), split), x, y); }
     footers(doc, L); return doc; },
   async qrsheet(fams, o) { const { doc, L, y: y0 } = await newDoc('portrait', 'Family QR Sheet', o.place, o); const cw = 46, ch = 52, cols = 4, x0 = 9, per = 16; let n = 0, ty = y0;

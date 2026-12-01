@@ -1,5 +1,6 @@
 // My profile: photo, phone, password
 import { sb, h, hi, toast, friendly, state } from './core.js';
+import { pickAndCrop } from './crop.js';
 
 const shrinkSquare = file => new Promise((res, rej) => {
   const img = new Image(); img.onload = () => {
@@ -9,11 +10,13 @@ const shrinkSquare = file => new Promise((res, rej) => {
     res(c.toDataURL('image/jpeg', 0.72));
   }; img.onerror = () => rej(new Error('Could not read the photo')); img.src = URL.createObjectURL(file);
 });
-export const pickStaffPhoto = (userId, done) => {
-  const inp = h('input', { type: 'file', accept: 'image/*' });
-  inp.onchange = async () => { if (!inp.files[0]) return; try { const d = await shrinkSquare(inp.files[0]); const { error } = await sb.rpc('staff_set_photo', { p_user: userId, p_photo: d }); if (error) throw error; toast('Photo saved'); done && done(d); } catch (e) { toast(friendly(e)); } };
-  inp.click();
+export const pickStaffPhoto = async (userId, done) => {
+  try { const blob = await pickAndCrop({ aspect: 240 / 290, out: 240, quality: .72, title: 'Adjust photo' }); if (!blob) return;
+    const d = await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(blob); });
+    const { error } = await sb.rpc('staff_set_photo', { p_user: userId, p_photo: d }); if (error) throw error; toast('Photo saved'); done && done(d); } catch (e) { toast(friendly(e)); }
 };
+export const removeStaffPhoto = async (userId, done) => { if (!confirm('Remove this photo?')) return; try { const { error } = await sb.rpc('staff_set_photo', { p_user: userId, p_photo: null }); if (error) throw error; toast('Photo removed'); done && done(); } catch (e) { toast(friendly(e)); } };
+
 
 export async function render(main) {
   const p = state.profile, { data: me } = await sb.from('profiles').select('full_name,photo,phone,title,role,admin_code').eq('user_id', p.user_id).maybeSingle();
@@ -22,7 +25,7 @@ export async function render(main) {
   const phone = h('input', { type: 'tel', inputmode: 'numeric', maxlength: 10, value: m.phone || '', placeholder: '10-digit mobile' });
   const p1 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'New password (8+ characters)' }), p2 = h('input', { type: 'password', autocomplete: 'new-password', placeholder: 'Type it again' });
   main.append(h('div', { class: 'card pf' }, h('div', { class: 'pf-head' }, img, h('div', {}, h('h2', { style: 'margin:0' }, m.full_name), h('div', { class: 'muted' }, [m.title, m.admin_code].filter(Boolean).join(' · ')),
-      h('button', { class: 'btn sm', onclick: () => pickStaffPhoto(p.user_id, d => img.replaceChildren(h('img', { src: d, alt: '' }))) }, '📷 ' + (m.photo ? 'Change photo' : 'Add photo')))),
+      h('button', { class: 'btn sm', onclick: () => pickStaffPhoto(p.user_id, d => img.replaceChildren(h('img', { src: d, alt: '' }))) }, '📷 ' + (m.photo ? 'Change photo' : 'Add photo')), m.photo ? h('button', { class: 'btn alt bad sm', onclick: () => removeStaffPhoto(p.user_id, () => dispatchEvent(new Event('hashchange'))) }, '🗑 Remove') : null)),
     h('p', { class: 'muted s' }, 'Your photo is printed on your ID card.'),
     h('label', {}, 'Mobile (printed on your ID card)'), phone, h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: async () => { const { error } = await sb.rpc('staff_set_phone', { p_user: p.user_id, p_phone: phone.value }); toast(error ? friendly(error) : 'Saved'); } }, 'Save phone')),
     h('a', { class: 'btn alt', href: '#staffcard/' + p.user_id, style: 'margin-top:10px' }, '🪪 My ID card')),

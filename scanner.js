@@ -1,7 +1,7 @@
 import { sb, h, hi, toast } from './core.js';
 
 async function openCode(raw) {
-  const m = /ID:([A-Za-z0-9\-_/]+)/.exec(raw) || /^([A-Za-z0-9\-_/]+)$/.exec(raw.trim());
+  const m = /#verify\/([A-Za-z0-9\-_]+)/.exec(raw) || /ID:([A-Za-z0-9\-_/]+)/.exec(raw) || /^([A-Za-z0-9\-_/]+)$/.exec(raw.trim());
   if (!m) return toast('Not a Chhipa code');
   let code = m[1];
   let { data } = await sb.from('families').select('id').eq('family_code', code).limit(1);

@@ -6,7 +6,7 @@ applyLang();
 import { brand, loadBrand, logoImg, brandName, brandSub } from './brand.js';
 import { applySettings, syncSocietyLook } from './settings.js';
 import { pullToRefresh } from './ui.js';
-import { openDrawer } from './nav.js';
+import { openDrawer, drawerHooks } from './nav.js';
 import { startDecorate } from './decorate.js';
 import { sb, h, hi, state, toast, ROLE_LABEL, loadOptions, myLocations } from './core.js';
 import { loadCustomFields } from './customfields.js';
@@ -47,6 +47,7 @@ const ROUTES = {
   appsettings: () => import('./appsettings.js'),
   banners: () => import('./banner.js'),
   dashboard: () => import('./dashboard.js'),
+  completeness: () => import('./completeness.js'),
   inbox: () => import('./inbox.js'),
   matrimony: () => import('./matrimony.js')
 };
@@ -84,19 +85,26 @@ async function render() {
   if (my !== renderId) return;   // a newer navigation already started
   document.body.classList.toggle('idprint', route === 'idcard' || route === 'card' || route === 'staffcard');
   const main = h('main');
-  root.replaceChildren(
-    h('header', { class: 'bar' },
+  const ro = state.profile.read_only, sup = state.profile.role === 'super_admin', crown = sup ? h('i', { class: 'crown' }, '👑') : null;
+  const avatar = h('a', { class: 'avatar', href: '#profile', title: 'My profile' }, state.profile.photo ? h('img', { src: state.profile.photo, alt: '' }) : (state.profile.full_name || '?').slice(0, 1).toUpperCase(), crown);
+  const badge = h('i', { class: 'bell-n', hidden: true }), bell = h('a', { class: 'bell', href: '#notifications', title: 'Notifications' }, '🔔', badge);
+  sb.from('notifications').select('id', { count: 'exact', head: true }).eq('is_read', false).then(r => { if (r.count) { badge.textContent = r.count; badge.hidden = false; } }).catch(() => {});
+  const sq = h('input', { type: 'search', class: 'hsearch', placeholder: 'Search members, families, services…', onkeydown: e => { if (e.key === 'Enter' && e.target.value.trim()) { try { sessionStorage.setItem('reg_q', e.target.value.trim()); } catch {} location.hash = 'registry'; } } });
+  drawerHooks.extra = () => h('div', { class: 'dr-extra' }, h('button', { class: 'btn alt', onclick: () => { setLang(nextLang()); document.body.classList.remove('drawer-open'); render(); } }, '🌐 ' + LANGS.find(l => l[0] === lang.v)[1]), h('button', { class: 'btn alt bad', onclick: () => sb.auth.signOut() }, 'Sign out'));
+  const header = route ? h('header', { class: 'bar' },
       h('button', { class: 'burger', title: 'Menu', 'aria-label': 'Menu', onclick: openDrawer }, h('i'), h('i'), h('i')),
-      route ? h('button', { onclick: () => (location.hash = '') }, '🏠 Home') : logoImg(40),
-      route ? h('button', { class: 'backbtn', onclick: () => (history.length > 1 ? history.back() : (location.hash = '')) }, '← Back') : null,
+      h('button', { onclick: () => (location.hash = '') }, '🏠 Home'),
+      h('button', { class: 'backbtn', onclick: () => (history.length > 1 ? history.back() : (location.hash = '')) }, '← Back'),
       h('div', { class: 'ttl' }, h('h1', {}, 'Chhipa One'), brandSub() ? h('small', {}, brandSub().toUpperCase()) : null),
-      h('a', { class: 'avatar', href: '#profile', title: 'My profile' }, state.profile.photo ? h('img', { src: state.profile.photo, alt: '' }) : (state.profile.full_name || '?').slice(0, 1).toUpperCase()),
-      h('span', { class: 'role' }, ROLE_LABEL[state.profile.role] + (state.profile.read_only ? ' · View only' : '')),
+      avatar, h('span', { class: 'role' }, ROLE_LABEL[state.profile.role] + (ro ? ' · View only' : '')),
       h('button', { onclick: () => { setLang(nextLang()); render(); }, title: 'Language' }, LANGS.find(l => l[0] === lang.v)[1]),
-      h('button', { onclick: () => sb.auth.signOut() }, hi('Sign out', 'साइन आउट'))),
-    main,
-    h('nav', { class: 'bnav noprint' }, [['', '🏠', 'Home', 'होम'], ['registry', '👨‍👩‍👧', 'Families', 'परिवार'], ...(state.profile.read_only ? [] : [['add', '➕', 'Add', 'जोड़ें']]), ['notifications', '🔔', 'Alerts', 'सूचना']].map(([r, i, t, hd]) =>
-      h('a', { href: '#' + r, class: route === r ? 'on' : '' }, h('span', { class: 'ic' }, i), h('b', {}, hi(t, hd))))));
+      h('button', { onclick: () => sb.auth.signOut() }, hi('Sign out', 'साइन आउट')))
+    : h('header', { class: 'bar homebar' }, logoImg(46), h('div', { class: 'ttl' }, h('h1', {}, 'Chhipa ', h('em', {}, 'One')), h('small', {}, brandSub() || 'A Community Connected. A Future United.')), sq, bell, avatar);
+  const side = h('aside', { class: 'sidebar noprint' }, [['', '🏠', 'Home'], ['registry', '👥', 'Members'], ro ? null : ['add', '➕', 'Add Family'], ['matrimony', '💍', 'Matrimony'], [0, '🎓', 'Education'], [0, '💼', 'Business'], ['donations', '🤲', 'Welfare'], ['announce', '📅', 'News & Events'], ['reports', '📊', 'Reports'], sup ? ['communities', '🏛', 'Trust & Org.'] : null, ['dashboard', '📈', 'Dashboard'], ['appsettings', '⚙️', 'Settings']].filter(Boolean)
+    .map(([r, i, t]) => h(r === 0 ? 'span' : 'a', { href: r === 0 ? null : '#' + r, class: (route === r ? 'on' : '') + (r === 0 ? ' soon' : ''), onclick: r === 0 ? () => toast(t + ' is coming soon') : null }, h('span', { class: 'ic' }, i), h('b', {}, t))).concat([h('a', { class: 'lo', href: '#', onclick: e => { e.preventDefault(); sb.auth.signOut(); } }, h('span', { class: 'ic' }, '⏻'), h('b', {}, 'Logout'))]));
+  root.replaceChildren(header, side, main,
+    h('nav', { class: 'bnav noprint' }, [['', '🏠', 'Home', 'होम'], ['registry', '👥', 'Members', 'सदस्य'], ...(ro ? [] : [['add', '+', 'Add', 'जोड़ें', 'fab']]), ['notifications', '🔔', 'Notifications', 'सूचना']].map(([r, i, t, hd, k]) =>
+      h('a', { href: '#' + r, class: (route === r ? 'on ' : '') + (k || '') }, h('span', { class: 'ic' }, i), h('b', {}, hi(t, hd)))).concat([h('a', { href: '#', onclick: e => { e.preventDefault(); openDrawer(); } }, h('span', { class: 'ic' }, '⋯'), h('b', {}, hi('More', 'और')))])));
   const sk = h('div', { class: 'skeleton' }, h('div', { class: 'skl', style: 'height:64px' }), h('div', { class: 'skl', style: 'height:120px' }), h('div', { class: 'skl', style: 'height:120px' })); main.append(sk);
   try { await mod.render(main, arg); } catch (e) { main.replaceChildren(h('p', { class: 'err' }, 'Could not load this page. ' + (e.message || ''))); }
   finally { sk.remove(); }
@@ -120,6 +128,7 @@ function watchSelf(uid, p0) {
 async function boot(session) {
   state.profile = null;
   const reg = /^#register\/([a-f0-9]{32})$/.exec(location.hash); if (reg) { await loadBrand(); const m = await import('./register.js'); return m.publicRegister(root, reg[1]); }
+  const ver = /^#verify\/([A-Za-z0-9\-_]+)$/.exec(location.hash); if (ver) { await loadBrand(); await loadBanner(); return (await import('./verify.js')).publicVerify(root, ver[1]); }
   if (!session) { await loadBrand(); return loginView(); }
   let { data, error } = await sb.from('profiles').select('*').eq('user_id', session.user.id).maybeSingle();
   if (error && isNetErr(error)) { data = await kvGet('profile_' + session.user.id); error = data ? null : error; }
@@ -140,7 +149,7 @@ sb.auth.onAuthStateChange((ev, session) => {
   if (uid === curUid) return;
   curUid = uid; boot(session);
 });
-addEventListener('hashchange', () => { if (/^#register\//.test(location.hash)) return boot(null); state.profile && render(); });
+addEventListener('hashchange', () => { if (/^#(register|verify)\//.test(location.hash)) return boot(null); state.profile && render(); });
 applySettings(); startDecorate(); syncSocietyLook();
 setTimeout(() => pullToRefresh(() => (typeof render === 'function' ? render() : location.reload())), 0);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

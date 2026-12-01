@@ -1,5 +1,6 @@
 import { sb, h, hi, toast, friendly } from './core.js';
 import { logoUrl, squareLogo, brand, loadBrand } from './brand.js';
+import { pickAndCrop } from './crop.js';
 import { loadPdfLibs } from './pdf.js';
 
 const FIELDS = [['short_name', 'Short name', 'CJBWS'], ['tagline', 'Tagline / place (shown under the title)', 'Chandur Bazar'], ['estd', 'ESTD year', '2016'],
@@ -19,12 +20,10 @@ export async function brandingTab(c, reload) {
   await loadPdfLibs();
   const inputs = {}; let logoPath = row.logo_path;
   const prev = h('img', { class: 'logo', style: 'width:96px;height:96px', src: logoUrl(logoPath) || 'stamp.png' });
-  const pick = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
-    i.onchange = async () => { if (!i.files[0]) return; try {
-      const blob = await squareLogo(i.files[0]), path = 'logo-' + Date.now() + '.png';
-      const { error: e } = await sb.storage.from('branding').upload(path, blob, { contentType: 'image/png', upsert: false }); if (e) throw e;
+  const pick = async () => { try { const blob = await pickAndCrop({ aspect: 1, out: 256, type: 'image/png', round: true, title: 'Logo (round)' }); if (!blob) return;
+      const path = 'logo-' + Date.now() + '.png', { error: e } = await sb.storage.from('branding').upload(path, blob, { contentType: 'image/png', upsert: false }); if (e) throw e;
       logoPath = path; prev.src = logoUrl(path); toast('Logo ready. Tap Save branding.'); } catch (e) { toast(friendly(e)); } };
-    i.click(); };
+  const unpick = () => { if (!confirm('Remove the logo?')) return; logoPath = ''; prev.src = 'stamp.png'; toast('Logo removed. Tap Save branding.'); };
   const form = FIELDS.map(([k, t, ph]) => { inputs[k] = h('input', { value: row[k] || '', placeholder: ph }); return h('div', {}, h('label', {}, t), inputs[k]); });
   const save = async () => {
     const p = { logo_path: logoPath || '', label_cfg: CFG }; for (const [k] of FIELDS) p[k] = inputs[k].value;
@@ -86,7 +85,7 @@ export async function brandingTab(c, reload) {
   setTimeout(drawPrev, 0);
   return h('div', {},
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Logo'), h('div', { style: 'display:flex;gap:14px;align-items:center' }, prev,
-      h('div', {}, h('button', { class: 'btn alt', onclick: pick }, '📷 Upload logo'), h('p', { class: 'muted s' }, 'Square picture works best. It appears on the login page, the top bar, Home and every PDF.')))),
+      h('div', {}, h('button', { class: 'btn alt', onclick: pick }, '📷 Upload logo'), h('button', { class: 'btn alt bad', onclick: unpick }, '🗑 Remove logo'), h('p', { class: 'muted s' }, 'Square picture works best. It appears on the login page, the top bar, Home and every PDF.')))),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Labels'), ...form, h('p', {}, h('button', { class: 'btn', onclick: save }, 'Save branding'))),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Label design · customize'),
       h('label', {}, 'Size'), sel('size', Object.entries(SIZES).map(([v, a]) => [v, a[2]])), h('label', {}, 'Colour theme'), sel('theme', [['green', 'Green & gold'], ['blue', 'Blue & gold'], ['maroon', 'Maroon & gold'], ['black', 'Black & gold']]),

@@ -3,10 +3,10 @@ import { lang, UR } from './i18n.js';
 import { installCard } from './ui.js';
 import { dashboardBlock } from './dashboard.js';
 import { SECTION_ORDER } from './nav.js';
-import { bannerStrip, communityOf } from './banner.js';
+import { bannerStrip, communityOf, bn, VISION } from './banner.js';
 import { logoImg, brandName, brandSub, brand } from './brand.js';
 
-const APP_VERSION = 'v32 · Navy & gold look, banners, detailed ID card';
+const APP_VERSION = 'v33 · Home redesign, banners, QR verify, card back';
 const tile = (href, en, hindi, soon, badge) =>
   h(soon ? 'div' : 'a', { class: 'tile' + (soon ? ' soon' : ''), href: soon ? null : href },
     h('span', { class: 'en' }, en), h('span', { class: 'hi' }, lang.v === 'ur' ? (UR[en] || hindi) : hindi), soon ? h('span', { class: 'tag' }, 'Coming in Phase ' + soon) : null, badge ? h('span', { class: 'badge' }, String(badge)) : null);
@@ -17,13 +17,23 @@ const MAIN = [['👨‍👩‍👧', '#1b3a8a', 'Family Records', 'परिव�
   ['🏛', '#0c8599', 'Trust & Organization', 'ट्रस्ट', '#communities'], ['📁', '#7048e8', 'Document Centre', 'दस्तावेज़', 0], ['📍', '#2b8a3e', 'City & Area Directory', 'शहर निर्देशिका', '#communities'], ['⚙️', '#0b2459', 'Settings', 'सेटिंग', '#appsettings']];
 const mainMenu = sup => h('div', { class: 'mmenu' }, MAIN.map(([ic, col, en, hd, href]) => { const live = href && !(href === '#communities' && !sup);
   return h(live ? 'a' : 'div', { class: 'mm' + (live ? '' : ' soon'), href: live ? href : null }, h('span', { class: 'mi', style: 'background:' + col }, ic), en, h('small', {}, hd)); }));
-const statRow = () => { const row = h('div', { class: 'mstats' }, [['…', 'Members'], ['…', 'Families'], ['…', 'Pending'], ['…', 'Events']].map(([n, l]) => h('div', {}, h('b', {}, n), h('small', {}, l))));
-  Promise.all([sb.from('members').select('id', { count: 'exact', head: true }).eq('status', 'active'), sb.from('families').select('id', { count: 'exact', head: true }).eq('status', 'approved'), sb.from('families').select('id', { count: 'exact', head: true }).eq('status', 'pending'), sb.from('community_events').select('id', { count: 'exact', head: true })]).then(r => r.forEach((x, i) => { row.children[i].firstChild.textContent = x.count ?? '–'; })).catch(() => {});
+const cnt = q => q.then(x => x.count ?? '–').catch(() => '–');
+const statRow = () => { const L = [['👥', 'Members'], ['🏠', 'Families'], ['💼', 'Businesses'], ['🎓', 'Students']];
+  const row = h('a', { class: 'mstats', href: '#dashboard' }, L.map(([i, l]) => h('div', {}, h('span', { class: 'si' }, i), h('b', {}, '…'), h('small', {}, l))));
+  const M = () => sb.from('members').select('id', { count: 'exact', head: true }).eq('status', 'active');
+  [M(), sb.from('families').select('id', { count: 'exact', head: true }).eq('status', 'approved'), M().ilike('occupation', '%business%'), M().ilike('occupation', '%student%')].forEach((q, i) => cnt(q).then(n => { row.children[i].querySelector('b').textContent = n; }));
   return row; };
+const updates = () => { const box = h('section', { class: 'upd' }, h('div', { class: 'upd-h' }, h('b', {}, '📣 Latest Updates'), h('a', { href: '#announce' }, 'View All →')), h('div', { class: 'upd-b' }, h('small', { class: 'muted' }, 'Loading…')));
+  const t = new Date().toISOString().slice(0, 10);
+  Promise.all([sb.from('announcements').select('title,starts_on').lte('starts_on', t).or('ends_on.is.null,ends_on.gte.' + t).order('starts_on', { ascending: false }).limit(3), sb.from('community_events').select('title,event_date').order('event_date', { ascending: false }).limit(3)].map(q => q.then(r => r.data || []).catch(() => []))).then(([a, e]) => {
+    const it = [...a.map(x => ['📣', x.title, x.starts_on]), ...e.map(x => ['📅', x.title, x.event_date])].sort((p, q) => String(q[2]).localeCompare(String(p[2]))).slice(0, 4);
+    box.querySelector('.upd-b').replaceChildren(...(it.length ? it.map(([i, ti, d]) => h('a', { href: '#announce', class: 'upd-i' }, h('span', {}, i), h('b', {}, ti), h('small', {}, d || ''))) : [h('small', { class: 'muted' }, 'No updates yet')])); });
+  return box; };
+const vision = () => h('section', { class: 'vis' }, h('b', {}, '🌟 Our Vision'), h('p', {}, (bn.data && bn.data.vision) || VISION));
 
 async function fileCheck() {
   const miss = [];
-  for (const f of ['auth.js', 'profile.js', 'inbox.js', 'settings.js', 'appsettings.js', 'decorate.js', 'ui.js', 'nav.js', 'dashboard.js', 'matrimony.js', 'recipients.js', 'banner.js', 'modern.css']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) miss.push(f); } catch {} }
+  for (const f of ['auth.js', 'profile.js', 'inbox.js', 'settings.js', 'appsettings.js', 'decorate.js', 'ui.js', 'nav.js', 'dashboard.js', 'matrimony.js', 'recipients.js', 'banner.js', 'crop.js', 'verify.js', 'modern.css']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) miss.push(f); } catch {} }
   try { const t = await (await fetch('app.js', { cache: 'no-cache' })).text(); if (!t.includes('appsettings')) miss.push('app.js (old copy)'); } catch {}
   return miss;
 }
@@ -68,11 +78,11 @@ export async function render(main) {
     bk.textContent = (days > 7 ? '⚠ ' : '✔ ') + 'Last backup: ' + (days === 0 ? 'today' : days + ' day(s) ago') + ' (' + d.kind + ')'; if (days > 7) bk.style.color = '#b3261e';
   });
   const bnr = bannerStrip(await communityOf(null), { sub: 'Welcome, ' + p.full_name });
-  main.append(bnr, statRow(), mainMenu(sup), h('div', { class: 'hero hh' }, logoImg(64), h('div', {}, h('b', {}, brandName()), brandSub() ? h('small', {}, brandSub()) : null, h('div', { class: 'gold' }, (brand.data && brand.data.estd ? 'ESTD ' + brand.data.estd + ' · ' : '') + (ROLE_LABEL[p.role] || '').toUpperCase()))),
+  main.append(bnr, statRow(), mainMenu(sup), updates(), vision(), h('div', { class: 'hero hh' }, logoImg(64), h('div', {}, h('b', {}, brandName()), brandSub() ? h('small', {}, brandSub()) : null, h('div', { class: 'gold' }, (brand.data && brand.data.estd ? 'ESTD ' + brand.data.estd + ' · ' : '') + (ROLE_LABEL[p.role] || '').toUpperCase()))),
     h('h2', {}, hi('Welcome', 'स्वागत है'), ', ' + p.full_name),
     h('div', { class: 'card' }, h('input', { type: 'search', placeholder: 'Search name, ID, mobile… · खोजें', onfocus: () => (location.hash = 'registry') })),
     p.photo ? [] : h('a', { href: '#profile', class: 'card photo-nag' }, '📷 Please add your photo — it is printed on your ID card. Tap here.'),
-    installCard() || [], ann, sup ? bk : [], chk,
+    installCard() || [], ann, sup ? bk : [], ['super_admin','location_admin'].includes(p.role) ? h('a', { href: '#completeness', class: 'card muted', style: 'display:block;font-size:13px' }, '📋 Data completeness & bulk edit — fill missing DOB, mobile, education… →') : [], chk,
     h('section', { class: 'panel' }, h('div', { class: 'panel-h' }, h('h3', {}, '📊 ', hi('Dashboard', 'डैशबोर्ड')), h('a', { class: 'plink', href: '#dashboard' }, 'View full dashboard →')), dashboardBlock(lev, pend, false)),
     h('section', { class: 'panel' }, h('div', { class: 'panel-h' }, h('h3', {}, '🗂 ', hi('Categories', 'श्रेणियाँ'))), SECTIONS.length > 1 ? tabs : [], body),
     h('p', { class: 'muted', style: 'text-align:center;font-size:12px;margin-top:18px' }, 'Chhipa One · ' + APP_VERSION));

@@ -2,6 +2,7 @@
 // exactly like the ID card, so View & Print always equals the saved PDF. Coordinates are millimetres; text y is the baseline.
 import { REL_LABELS } from './options.js';
 import { brand, logoUrl } from './brand.js';
+import { aiBannerData, localBannerData, aiBannerText } from './banner.js';
 import { photoUrl } from './photo.js';
 import { qrPng } from './pdf.js';
 import { THEMES, getCfg } from './letterhead.js';
@@ -29,9 +30,9 @@ export async function famParts(fam, rows, dues = null) {
   if (hm && hm.photo_path) { try { const u = await photoUrl(hm.photo_path); if (u) photo = await dataUrl(u); } catch {} }
   if (hm && !photo && hm.photo_pending) photo = hm.photo_pending;
   try { stamp = await dataUrl('stamp.png'); } catch {}
-  const code = fam.family_code || 'PENDING';
+  const ban1 = await aiBannerData(), ban2 = await localBannerData(fam.locations && fam.locations.community_id), code = fam.family_code || 'PENDING';
   const officers = await officersFor(fam.location_id || (fam.locations && fam.locations.id));
-  return { officers, logo, photo, stamp, hm, code, dues, qr: qrPng('CJBWS|' + (hm ? hm.full_name : '') + '|ID:' + code), initials: (hm ? hm.full_name : '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() };
+  return { ban1, ban2, aiText: aiBannerText(), officers, logo, photo, stamp, hm, code, dues, qr: qrPng('CJBWS|' + (hm ? hm.full_name : '') + '|ID:' + code), initials: (hm ? hm.full_name : '?').split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase() };
 }
 
 // m = { split, fit } measuring helpers (jsPDF) so lines break and truncate identically on screen and in the PDF
@@ -49,12 +50,12 @@ export function famSpec(fam, rows, P, m, ageOf) {
   // ---- page 1 ----
   const S = mk(); base(S, true);
   R(S, 2, 2, W - 4, 24, { fill: DG }); L(S, 2, 26, W - 2, 26, .4, GO);
-  S.push({ k: 'c', x: 18, y: 14, r: 8, fill: WH, stroke: GO, lw: .4 });
-  if (P.logo) S.push({ k: 'i', x: 10.5, y: 6.5, w: 15, h: 15, src: P.logo });
-  else { T(S, 18, 11, 'ESTD.', { size: 5, bold: true, color: DG, align: 'center' }); T(S, 18, 15.5, B.estd || '2016', { size: 5, bold: true, color: DG, align: 'center' }); }
-  T(S, W / 2, 13, m.fit(B.header_line1 || 'CHHIPA JAMAT BARAR WELFARE SOCIETY', 14, true, 215), { size: 14, bold: true, color: WH, align: 'center' });
-  T(S, W / 2, 18.6, m.fit(B.header_line2 || 'Chandur Bazar, Maharashtra  -  All India', 7, false, 215), { size: 7, color: [200, 225, 200], align: 'center' });
-  { const cf = getCfg(), dl = [B.address_line, B.contact && 'Ph: ' + B.contact, B.reg_no && 'Reg. No. ' + B.reg_no].filter(Boolean).join('   |   '); if (dl) T(S, W / 2, 23.4, m.fit(dl, 6.8, false, 215), { size: 6.8, color: [255, 245, 200], align: 'center' }); }
+  // two banner strips left of the QR: All India (top) + local society (below); image if uploaded, text heading if not
+  { const sx = 4, sw = W - 38, fit = (y, ban) => { R(S, sx, y, sw, 11.4, { fill: WH }); const kk = Math.min(sw / ban.w, 11.4 / ban.h), w = ban.w * kk, hh = ban.h * kk; S.push({ k: 'i', x: sx + (sw - w) / 2, y: y + (11.4 - hh) / 2, w, h: hh, src: ban.src }); };
+    if (P.ban1) fit(3, P.ban1); else T(S, sx + sw / 2, 10.6, m.fit(((P.aiText || 'ALL INDIA CHHIPA JAMAT') + '').toUpperCase(), 12, true, sw - 4), { size: 12, bold: true, color: GO, align: 'center' });
+    L(S, sx, 14.7, sx + sw, 14.7, .3, GO);
+    if (P.ban2) fit(15.6, P.ban2); else { T(S, sx + sw / 2, 21, m.fit(B.header_line1 || 'CHHIPA JAMAT BARAR WELFARE SOCIETY', 12, true, sw - 4), { size: 12, bold: true, color: WH, align: 'center' });
+      { const dl = [B.address_line, B.contact && 'Ph: ' + B.contact, B.reg_no && 'Reg. No. ' + B.reg_no].filter(Boolean).join('   |   '); if (dl) T(S, sx + sw / 2, 24.6, m.fit(dl, 6, false, sw - 4), { size: 6, color: [255, 245, 200], align: 'center' }); } } }
   R(S, W - 30, 4, 20, 20, { fill: WH, stroke: GO, lw: .4, round: 1.5 }); S.push({ k: 'i', x: W - 28.5, y: 5.5, w: 17, h: 17, src: P.qr });
   const p1 = S.length;
   R(S, 2, 26, W - 4, 9, { fill: DG }); L(S, 2, 35.6, W - 2, 35.6, .5, th.lt); L(S, 2, 26, W - 2, 26, .5, GO); L(S, 2, 35, W - 2, 35, .5, GO);
