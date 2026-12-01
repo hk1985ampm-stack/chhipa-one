@@ -7,7 +7,7 @@ import { photoUrl } from './photo.js';
 import { loadPdfLibs, qrPng } from './pdf.js';
 import { THEMES, getCfg } from './letterhead.js';
 
-export const CW = 85.6, CH = 54;
+export const CW = 100, CH = 66;   // wider card: room for the full name and address
 const DG = [13, 50, 30], GO = [180, 140, 40], CR = [250, 248, 238], GREY = [100, 100, 100], INK = [20, 20, 20];
 const rgb = c => `rgb(${c.join(',')})`;
 export const dataUrl = async u => { const r = await fetch(u); const b = await r.blob(); return new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); };
@@ -16,49 +16,46 @@ const mobOf = m => { const c = m && m.member_contacts; return (Array.isArray(c) 
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const one = (split, s, size, bold, w) => { const l = split(String(s || '—'), size, bold, w); return l.length > 1 ? l[0].replace(/\s+\S*$/, '').slice(0, -1) + '…' : l[0] || '—'; };
 
-// Elegant card shell shared by Member, Staff and Agent cards: gradient header, gold rule, framed photo, code pill, themed footer.
-// p = { logo, photo, initials, title, code, footer }; returns { S, T, th } so the caller adds the details.
+// Card shell shared by Member, Staff and Agent cards: solid header with the community logo, gold rule, framed photo, code pill, footer. No gradients.
+// p = { logo, photo, initials, title, code, footer }; returns { S, T, R, th } so the caller adds the details.
 export function cardShell(p, split) {
   const th = THEMES[getCfg().theme] || THEMES.emerald, B = brand.data || {}, S = [], T = (x, y, s, o = {}) => S.push({ k: 't', x, y, s, size: o.size || 7, bold: !!o.bold, italic: !!o.italic, color: o.color || INK, align: o.align || 'left' });
   const R = (x, y, w, h2, o = {}) => S.push({ k: 'r', x, y, w, h: h2, ...o });
   R(0, 0, CW, CH, { fill: th.cr });
-  S.push({ k: 'c', x: 72, y: 46, r: 30, fill: mix(th.cr, th.lt, .09) }); S.push({ k: 'c', x: 72, y: 46, r: 19, fill: mix(th.cr, th.lt, .14) });   // soft watermark rings
-  const N = 28; for (let i = 0; i < N; i++) R(CW * i / N, 0, CW / N + .25, 13, { fill: mix(th.dg, th.lt, i / (N - 1) * .85) });
-  R(0, 13, CW, .8, { fill: th.go }); R(0, 13.8, CW, .35, { fill: [255, 255, 255] });
-  R(0, 14.2, 2.2, CH - 14.2, { fill: th.go });
-  const cx = p.logo ? 50 : CW / 2;
-  if (p.logo) { S.push({ k: 'c', x: 8.6, y: 6.6, r: 5.2, fill: th.go }); S.push({ k: 'c', x: 8.6, y: 6.6, r: 4.6, fill: [255, 255, 255] }); S.push({ k: 'i', x: 4.5, y: 2.5, w: 8.2, h: 8.2, src: p.logo }); }
-  const org = split(B.header_line1 || B.name || 'CHHIPA JAMAT BARAR WELFARE SOCIETY', 6.6, true, p.logo ? 64 : 76).slice(0, 2);
-  org.forEach((ln, i) => T(cx, (org.length > 1 ? 4.4 : 5.4) + i * 3, ln, { size: 6.6, bold: true, color: [255, 255, 255], align: 'center' }));
-  T(cx, 10.6, p.title, { size: 5, bold: true, color: mix(th.go, [255, 255, 255], .55), align: 'center' });
-  // framed photo
-  R(5.2, 16.6, 23.6, 28.6, { fill: [255, 255, 255], stroke: th.go, lw: .5, round: 1 });
-  R(6.3, 17.7, 21.4, 26.4, { fill: mix(th.cr, th.lt, .2) });
-  if (p.photo) S.push({ k: 'i', x: 6.3, y: 17.7, w: 21.4, h: 26.4, src: p.photo }); else T(17, 33.6, p.initials || '', { size: 14, bold: true, color: th.dg, align: 'center' });
-  R(5.2, 46.2, 23.6, 4.6, { fill: th.dg, round: 2.3 }); T(17, 49.4, p.code || '—', { size: 6.4, bold: true, color: [255, 255, 255], align: 'center' });
-  // footer band
-  R(0, 51.4, CW, 2.6, { fill: th.dg }); R(0, 51.2, CW, .3, { fill: th.go });
-  if (p.footer) T(CW / 2 + 1, 53.3, p.footer, { size: 3.9, color: [225, 240, 228], align: 'center' });
+  R(0, 0, CW, 15, { fill: th.dg }); R(0, 15, CW, .8, { fill: th.go });
+  R(0, 15.8, 2.2, CH - 15.8, { fill: th.go });
+  const cx = p.logo ? 58 : CW / 2;
+  if (p.logo) { S.push({ k: 'c', x: 10.2, y: 7.5, r: 6.3, fill: th.go }); S.push({ k: 'c', x: 10.2, y: 7.5, r: 5.7, fill: [255, 255, 255] }); S.push({ k: 'i', x: 5.4, y: 2.7, w: 9.6, h: 9.6, src: p.logo }); }
+  const org = split(B.header_line1 || B.name || 'CHHIPA JAMAT BARAR WELFARE SOCIETY', 7.4, true, p.logo ? 78 : 90).slice(0, 2);
+  org.forEach((ln, i) => T(cx, (org.length > 1 ? 5.4 : 6.6) + i * 3.4, ln, { size: 7.4, bold: true, color: [255, 255, 255], align: 'center' }));
+  T(cx, 12.6, p.title, { size: 5.4, bold: true, color: mix(th.go, [255, 255, 255], .55), align: 'center' });
+  R(5.2, 18.6, 24.6, 30.4, { fill: [255, 255, 255], stroke: th.go, lw: .5, round: 1 });
+  R(6.3, 19.7, 22.4, 28.2, { fill: mix(th.cr, th.lt, .2) });
+  if (p.photo) S.push({ k: 'i', x: 6.3, y: 19.7, w: 22.4, h: 28.2, src: p.photo }); else T(17.5, 36.4, p.initials || '', { size: 15, bold: true, color: th.dg, align: 'center' });
+  R(5.2, 51, 24.6, 5, { fill: th.dg, round: 2.5 }); T(17.5, 54.5, p.code || '—', { size: 6.6, bold: true, color: [255, 255, 255], align: 'center' });
+  R(0, 62.2, CW, 3.8, { fill: th.dg }); R(0, 62, CW, .3, { fill: th.go });
+  if (p.footer) T(CW / 2 + 1, 64.8, p.footer, { size: 4.3, color: [225, 240, 228], align: 'center' });
   R(.25, .25, CW - .5, CH - .5, { stroke: th.go, lw: .5 });
   return { S, T, R, th };
 }
-// label + value rows (label grey, value bold) down the details column
-export function detailRows(T, split, rows, x0, y0, step, vx, vw, th) {
-  rows.filter(r => r[1]).forEach((r, i) => { const y = y0 + i * step; T(x0, y, r[0], { size: 4.6, bold: true, color: th.dg }); T(vx, y, one(split, r[1], 6.3, true, vw), { size: 6.3, bold: true }); });
+// label + value rows down the details column. Values wrap (up to maxLines); vw may be a number or a function of y (to keep clear of the QR code).
+export function detailRows(T, split, rows, x0, y0, step, vx, vw, th, maxLines = 2) {
+  let y = y0;
+  rows.filter(r => r[1]).forEach(r => { const w = typeof vw === 'function' ? vw(y) : vw, ln = split(String(r[1]), 6.3, true, w).slice(0, maxLines);
+    T(x0, y, r[0], { size: 4.7, bold: true, color: th.dg }); ln.forEach((t, i) => T(vx, y + i * 2.9, t, { size: 6.3, bold: true })); y += step + (ln.length - 1) * 2.9; });
+  return y;
 }
+export const qrBlock = (S, T, R, th, qr) => { R(79.6, 18.6, 15.8, 15.8, { fill: [255, 255, 255], stroke: th.go, lw: .4, round: 1.4 }); S.push({ k: 'i', x: 80.7, y: 19.7, w: 13.6, h: 13.6, src: qr }); T(87.5, 37.2, 'SCAN TO VERIFY', { size: 3.4, bold: true, color: th.dg, align: 'center' }); };
+export const nameBlock = (T, R, split, th, name) => { const one1 = split(name, 8.8, true, 44), two = one1.length > 1, nl = two ? split(name, 7.6, true, 44).slice(0, 2) : one1;
+  nl.forEach((ln, i) => T(34, 21.6 + i * 3.8, ln, { size: two ? 7.6 : 8.8, bold: true, color: th.dg })); const ny = 21.6 + (nl.length - 1) * 3.8; R(34, ny + 1.6, 44, .35, { fill: th.go }); return ny; };
 
-// split(text, size, bold, maxW) -> lines  (measured with jsPDF so screen and PDF break lines identically)
 export function idSpec(p, split) {
   const sh = cardShell({ logo: p.logo, photo: p.photo, initials: p.initials, title: 'MEMBER IDENTITY CARD', code: p.mcode, footer: (p.city ? p.city + '  ·  ' : '') + 'Valid while membership is active' }, split), { S, T, R, th } = sh;
-  const nm = split(p.name, 8.6, true, 50);
-  const two = nm.length > 1, nl = two ? split(p.name, 7.4, true, 50).slice(0, 2) : nm;
-  nl.forEach((ln, i) => T(32, 19.8 + i * 3.7, ln, { size: two ? 7.4 : 8.8, bold: true, color: th.dg }));
-  const ny = 19.8 + (nl.length - 1) * 3.7;
-  R(32, ny + 1.5, 50, .35, { fill: th.go });
+  const ny = nameBlock(T, R, split, th, p.name);
   const rl = p.relToHead === 'Head of Family' ? 'Head of Family' : p.relToHead ? p.relToHead + ' of Head' : p.rel;
-  detailRows(T, split, [['FAMILY ID', p.fcode], ['RELATION', rl], ['HEAD', p.headName], ['SEX · AGE', [p.gender, p.age].filter(Boolean).join(' · ')], ['BLOOD', p.blood], ['MOBILE', p.mobile]], 32, ny + 6, 3.9, 44, 20, th);
-  R(63.6, 28.2, 18.8, 18.8, { fill: [255, 255, 255], stroke: th.go, lw: .4, round: 1.4 }); S.push({ k: 'i', x: 64.8, y: 29.4, w: 16.4, h: 16.4, src: p.qr });
-  T(73, 49.4, 'SCAN TO VERIFY', { size: 3.6, bold: true, color: th.dg, align: 'center' });
+  const y = detailRows(T, split, [['FAMILY ID', p.fcode], ['RELATION', rl], ['HEAD', p.headName], ['SEX · AGE', [p.gender, p.age].filter(Boolean).join(' · ')], ['BLOOD', p.blood], ['MOBILE', p.mobile]], 34, ny + 6.4, 3.6, 52, yy => yy < 38 ? 26 : 43, th);
+  if (p.address) { T(34, y, 'ADDRESS', { size: 4.7, bold: true, color: th.dg }); split(p.address, 5.9, true, 43).slice(0, 3).forEach((t, i) => T(52, y + i * 2.7, t, { size: 5.9, bold: true })); }
+  qrBlock(S, T, R, th, p.qr);
   return S;
 }
 
@@ -86,13 +83,23 @@ export function toHtml(S, W = CW, H = CH) {
 }
 
 // Gather everything one card needs (photo/logo/QR as embedded images)
+// the logo uploaded for the member's own community (falls back to the society logo); embedded so it prints
+const _lg = {};
+export async function communityLogo(cid) {
+  const key = cid || '_'; if (key in _lg) return _lg[key];
+  let path = (brand.data || {}).logo_path;
+  if (cid) { try { const { data } = await sb.from('communities').select('logo_path').eq('id', cid).maybeSingle(); if (data && data.logo_path) path = data.logo_path; } catch {} }
+  let out = null; const u = logoUrl(path), lim = (p, ms = 6000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+  if (u) { try { out = await lim(dataUrl(u)); } catch { try { out = await lim(new Promise((ok, no) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => { const c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; c.getContext('2d').drawImage(i, 0, 0); ok(c.toDataURL('image/png')); }; i.onerror = no; i.src = u; })); } catch {} } }
+  return _lg[key] = out;
+}
+export const addrLine = f => { if (!f) return ''; const l = f.locations || {}, parts = [f.address, f.taluka && f.taluka !== l.city ? f.taluka : '', l.city, l.state].map(x => String(x || '').trim()).filter(Boolean); return parts.join(', ') + (f.pincode ? ' - ' + f.pincode : ''); };
 export async function cardParts(m, rel, fam, withPhoto = true, headName = '') {
-  const B = brand.data || {}; let logo = null, photo = null;
-  const lg = logoUrl(B.logo_path); if (lg) { try { logo = await dataUrl(lg); } catch {} }
+  let logo = null, photo = null; logo = await communityLogo(fam.locations && fam.locations.community_id);
   if (withPhoto && m.photo_path) { try { const u = await photoUrl(m.photo_path); if (u) photo = await dataUrl(u); } catch {} }
   if (withPhoto && !photo && m.photo_pending) photo = m.photo_pending;   // photo sent with the self-registration form, not yet saved
   return { logo, photo, qr: qrPng('CJBWS|MEMBER|' + (m.member_code || '') + '|ID:' + (fam.family_code || '')), initials: m.full_name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase(), name: m.full_name, mcode: m.member_code, fcode: fam.family_code,
-    rel: REL_LABELS[rel] || rel, relToHead: rel === 'head' ? 'Head of Family' : (REL_LABELS[rel] || rel), headName: headName || (rel === 'head' ? m.full_name : ''), gender: m.gender ? m.gender[0].toUpperCase() + m.gender.slice(1) : '', age: m.dob || m.birth_year_est ? ageText(m).replace('~', '') : '', city: fam.locations && fam.locations.city, mobile: mobOf(m), blood: m.blood_group || '' };
+    rel: REL_LABELS[rel] || rel, relToHead: rel === 'head' ? 'Head of Family' : (REL_LABELS[rel] || rel), headName: headName || (rel === 'head' ? m.full_name : ''), gender: m.gender ? m.gender[0].toUpperCase() + m.gender.slice(1) : '', age: m.dob || m.birth_year_est ? ageText(m).replace('~', '') : '', city: fam.locations && fam.locations.city, address: addrLine(fam), mobile: mobOf(m), blood: m.blood_group || '' };
 }
 export async function measurer() { await loadPdfLibs(); const doc = new window.jspdf.jsPDF({ unit: 'mm', format: [CW, CH], orientation: 'landscape' }); return { doc, split: (t, size, bold, w) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); return doc.splitTextToSize(t, w); },
     fit: (t, size, bold, w) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); t = String(t); if (doc.getTextWidth(t) <= w) return t; while (t.length > 1 && doc.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t + '…'; } }; }
@@ -116,7 +123,7 @@ export async function renderClassic(main, id) {
 // Framed print format: society header, State/Location admin details, the ID card, footer
 export async function render(main, id) {
   main.append(h('p', { class: 'muted ld', style: 'text-align:center;padding:40px 10px' }, 'Preparing the card…'));
-  const { data, error } = await sb.from('members').select('id,member_code,full_name,photo_path,photo_pending,status,gender,dob,birth_year_est,blood_group, member_contacts(mobile), family_memberships(relation,is_active, families(id,family_code,location_id,locations(city)))').eq('id', id).maybeSingle();
+  const { data, error } = await sb.from('members').select('id,member_code,full_name,photo_path,photo_pending,status,gender,dob,birth_year_est,blood_group, member_contacts(mobile), family_memberships(relation,is_active, families(id,family_code,location_id,address,taluka,pincode,locations(city,state,community_id)))').eq('id', id).maybeSingle();
   if (error) throw error; if (!data) return main.append(h('p', { class: 'err' }, 'Member not found, or you do not have access.'));
   const fm = (data.family_memberships || []).find(x => x.is_active && x.families) || (data.family_memberships || [])[0]; if (!fm) return main.append(h('p', { class: 'err' }, 'This member is not in a family yet.'));
   const hq = await sb.from('family_memberships').select('members(full_name)').eq('family_id', fm.families.id).eq('relation', 'head').eq('is_active', true).maybeSingle(), headName = (hq.data && hq.data.members && hq.data.members.full_name) || '';

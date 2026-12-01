@@ -15,11 +15,12 @@ const today = () => new Date().toISOString().slice(0, 10);
 const REASON = { married: 'Married — moved to husband’s family', removed: 'Removed (wrong / test entry)', divorced: 'Divorced — left this family', separated: 'Separated — left this family', branch: 'Moved to a separate household' };
 
 export async function render(main, id) {
-  const q1 = () => sb.from('families').select('*, locations(code,city,state)').eq('id', id).maybeSingle();
+  const q1 = () => sb.from('families').select('*, locations(code,city,state,community_id)').eq('id', id).maybeSingle();
   const q2 = () => sb.from('family_memberships').select('id,relation,is_active,end_date,reason,created_at, members(id,member_code,full_name,father_name,gender,dob,birth_year_est,photo_path,status,education,occupation,marital_status,blood_group,photo_pending,record_state,mother_name,version,removed_at,removed_reason,extra, member_contacts(mobile,whatsapp,email))').eq('family_id', id);
   const q3 = () => sb.from('family_history').select('*').eq('family_id', id).order('created_at', { ascending: false });
   const [f, ms, hs] = await Promise.all([cached('fam_' + id, q1), cached('mem_' + id, q2), cached('his_' + id, q3)]);
   const offline = f.offline || ms.offline;
+  let mat = {}; if (!offline) { try { const { data } = await sb.rpc('matrimony_member_state', { p_family: id }); (data || []).forEach(x => { mat[x.member_id] = x; }); } catch {} }
   if (f.error || ms.error) throw (f.error || ms.error);
   if (!f.data) return main.append(h('p', { class: 'err' }, 'Family not found, or you do not have access.'));
   const fam = f.data, reload = () => { main.replaceChildren(); render(main, id); };
@@ -29,6 +30,16 @@ export async function render(main, id) {
   for (const r of ms.data) { if (!r.members) continue; const c = by.get(r.members.id);
     if (!c || (r.is_active && !c.is_active) || (r.is_active === c.is_active && r.created_at > c.created_at)) by.set(r.members.id, r); }
   const rows = [...by.values()].sort((a, b) => (b.relation === 'head') - (a.relation === 'head') || b.is_active - a.is_active || (a.created_at > b.created_at ? 1 : a.created_at < b.created_at ? -1 : (a.members.member_code || a.members.id) > (b.members.member_code || b.members.id) ? 1 : -1));
+  const matTick = async (box, m, st) => {
+    if (box.checked) {
+      if (!confirm('List ' + m.full_name + ' for matrimony?\n\nThe member and the family must agree. Only first name, age, education, occupation and city are shown — mobile and address stay hidden.')) { box.checked = false; return; }
+      const { error } = await sb.rpc('matrimony_add', { p: { member_id: m.id, consent: true } }); if (error) { box.checked = false; return toast(friendly(error)); }
+      toast(isApprover() ? 'Listed for matrimony ✔ — add hobbies etc. in Matrimony → Manage → Edit profile' : 'Sent for approval ✔'); reload();
+    } else {
+      if (!confirm('Remove ' + m.full_name + ' from the matrimony list?')) { box.checked = true; return; }
+      const { error } = await sb.rpc('matrimony_decide', { p_id: st.profile_id, p_status: 'withdrawn' }); if (error) { box.checked = true; return toast(friendly(error)); } toast('Removed from the list'); reload();
+    }
+  };
   const live = r => r.is_active && r.members.status === 'active' && !r.members.removed_at;
   const active = rows.filter(live).length;
   const names = Object.fromEntries(rows.map(r => [r.members.id, r.members.full_name]));
@@ -274,7 +285,8 @@ export async function render(main, id) {
           !gone && live(r) && r.relation !== 'head' ? h('button', { class: 'btn alt sm bad', onclick: () => removeMem(m) }, 'Remove') : null,
           gone ? h('button', { class: 'btn sm', onclick: () => run(sb.rpc('member_restore', { p_id: m.id }), 'Member restored') }, 'Restore') : null,
           gone && isSuper ? h('button', { class: 'btn sm bad', onclick: () => purgeMem(m) }, 'Delete permanently') : null) : null,
+        mat[m.id] && mat[m.id].eligible && !gone && live(r) && !fam.removed_at ? h('label', { class: 'chk mat-chk', style: 'display:flex;gap:8px;align-items:center;margin:8px 0 0' }, h('input', { type: 'checkbox', checked: !!mat[m.id].profile_id, onchange: async e => matTick(e.target, m, mat[m.id]) }), '💍 Actively looking for bride / groom · रिश्ता खोज रहे हैं', mat[m.id].profile_id ? h('span', { class: 'pill ' + (mat[m.id].status === 'approved' ? 'approved' : 'pending') }, mat[m.id].status === 'approved' ? 'Listed' : 'Waiting approval') : null) : null,
         menu(r)); }),
     hs.data && hs.data.length ? h('div', {}, h('h3', {}, 'History · इतिहास'), h('div', { class: 'card list' }, hs.data.map(x => h('div', { class: 'item' }, h('span', {}, say(x)), h('span', { class: 'muted' }, x.event_date || ''))))) : null,
-    canRemoveFam ? h('div', { class: 'danger-zone noprint' }, h('p', { class: 'muted s' }, 'Danger zone — only for a wrong or test entry. You will be asked to confirm.'), h('button', { class: 'btn bad', style: 'color:#fff;background:#b91c1c', onclick: removeFam }, 'Remove family (wrong / test entry)')) : null].filter(Boolean));
+    canRemoveFam ? h('div', { class: 'danger-zone noprint' }, h('p', { class: 'muted s' }, 'Danger zone — only for a wrong or test entry. You will be asked to confirm.'), h('button', { class: 'btn bad', onclick: removeFam }, 'Remove family (wrong / test entry)')) : null].filter(Boolean));
 }

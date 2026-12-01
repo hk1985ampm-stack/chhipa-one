@@ -14,7 +14,8 @@ async function pdf(r) {
 }
 export async function render(main) {
   await crudPage(main, { table: 'meetings', title: hi('Meetings & Minutes', 'बैठक / कार्यवृत्त'), order: ['held_on', false],
-    fields: [{ k: 'title', label: 'Title', req: 1 }, { k: 'held_on', label: 'Date', type: 'date', req: 1, def: new Date().toISOString().slice(0, 10) }, { k: 'venue', label: 'Venue' }, { k: 'attendees_count', label: 'Number present', type: 'number' }, { k: 'agenda', label: 'Agenda', type: 'textarea' }, { k: 'minutes', label: 'Minutes', type: 'textarea', rows: 6 }, { k: 'decisions', label: 'Decisions', type: 'textarea' }, { k: 'attendees', label: 'Attendees (names)', type: 'textarea', rows: 3 }],
+    fields: [{ k: 'title', label: 'Title', req: 1 }, { k: 'held_on', label: 'Date', type: 'date', req: 1, def: new Date().toISOString().slice(0, 10) }, { k: 'venue', label: 'Venue' }, { k: 'attendees_count', label: 'Number present', type: 'number' }, { k: 'agenda', label: 'Agenda', type: 'textarea' }, { k: 'minutes', label: 'Minutes', type: 'textarea', rows: 6 }, { k: 'decisions', label: 'Decisions', type: 'textarea' }, { k: 'recipients', label: 'Attendees · select from registry & team', type: 'people', namesTo: 'attendees', countTo: 'attendees_count' }],
     row: r => [r.title, fd(r.held_on) + (r.venue ? ' · ' + r.venue : '') + (r.attendees_count != null ? ' · ' + r.attendees_count + ' present' : ''), r.decisions || r.minutes],
+    share: { title: 'Send minutes on WhatsApp', text: r => n => `Assalamu alaikum ${n},\n\nMinutes of meeting: *${r.title}*\n📅 ${fd(r.held_on)}${r.venue ? ' · ' + r.venue : ''}\n${r.agenda ? '\nAgenda: ' + r.agenda : ''}${r.minutes ? '\n\nMinutes: ' + r.minutes.slice(0, 1200) : ''}${r.decisions ? '\n\nDecisions: ' + r.decisions.slice(0, 600) : ''}\n\n— ${(brand.data || {}).name || 'Chhipa Jamat Barar Welfare Society'}` },
     extra: r => h('button', { class: 'btn alt sm', onclick: () => pdf(r) }, '🖨 Minutes PDF') });
 }

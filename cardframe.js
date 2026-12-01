@@ -13,10 +13,10 @@ export function scaleSpec(S, k, ox, oy) {
 }
 
 // A4 portrait page: header, office bearers, card (scaled), note, footer
-export function framedPage(cardS, { L, officers, title, m, k = 1.9, cw = CW, ch = CH, note }) {
+export function framedPage(cardS, { L, officers, title, m, k = 1.86, cw = CW, ch = CH, note }) {
   const W = 210, H = 297, th = L.th, S = [], R = (x, y, w, h2, o = {}) => S.push({ k: 'r', x, y, w, h: h2, ...o }), T = (x, y, s, o = {}) => S.push({ k: 't', x, y, s: String(s), size: o.size || 8, bold: !!o.bold, italic: !!o.italic, color: o.color || [20, 20, 20], align: o.align || 'left' });
   R(0, 0, W, H, { fill: th.cr });
-  const N = 42; for (let i = 0; i < N; i++) R(W * i / N, 0, W / N + .3, 32, { fill: lerp(th.dg, th.lt, i / (N - 1)) });
+  R(0, 0, W, 32, { fill: th.dg });
   R(0, 32, W, 1.4, { fill: th.go }); R(0, 33.4, W, .7, { fill: th.lt });
   const cx = L.img ? 122 : W / 2, cwid = L.img ? 156 : 190;
   if (L.img) { S.push({ k: 'c', x: 18, y: 16, r: 10.4, fill: th.go }); S.push({ k: 'c', x: 18, y: 16, r: 9.4, fill: [255, 255, 255] }); S.push({ k: 'i', x: 10.2, y: 8.2, w: 15.6, h: 15.6, src: L.img }); }
@@ -40,7 +40,7 @@ export function framedPage(cardS, { L, officers, title, m, k = 1.9, cw = CW, ch 
   S.push(...scaleSpec(cardS, k, ox, cy));
   const ny = cy + ch * k + 10; if (note) note.forEach((ln, i) => T(W / 2, ny + i * 5, ln, { size: 8.4, color: [80, 80, 80], align: 'center' }));
   // footer
-  for (let i = 0; i < N; i++) R(W * i / N, H - 12, W / N + .3, 12, { fill: lerp(th.lt, th.dg, i / (N - 1)) });
+  R(0, H - 12, W, 12, { fill: th.dg });
   R(0, H - 12, W, .8, { fill: th.go });
   const ft = L.cfg.footer || L.B.footer_text || ''; if (ft) T(W / 2, H - 5, m.fit(ft, 10, true, W - 80), { size: 10, bold: true, italic: true, color: [255, 255, 255], align: 'center' });
   T(8, H - 4.8, 'Printed ' + today(), { size: 7, color: [255, 255, 255] });
@@ -52,10 +52,10 @@ export function framedPage(cardS, { L, officers, title, m, k = 1.9, cw = CW, ch 
 export const loadingNote = main => main.append(h('p', { class: 'muted ld', style: 'text-align:center;padding:40px 10px' }, 'Preparing the card…'));
 export async function cardPageView(main, { heading, backHref, backText, build, officers, title, fileName, logWhat, note, extra }) {
   const m = await measurer(), L = await prep(getCfg());
-  const holder = h('div', { class: 'idc-wrap' }), style = h('style'), fmt = h('select', {}, h('option', { value: 'full' }, 'Full page · header + office bearers + card (A4)'), h('option', { value: 'card' }, 'Card only · credit-card size (85.6 × 54 mm)'));
+  const holder = h('div', { class: 'idc-wrap' }), style = h('style'), fmt = h('select', {}, h('option', { value: 'full' }, 'Full page · header + office bearers + card (A4)'), h('option', { value: 'card' }, 'Card only (100 × 66 mm)'));
   let S, W = 210, H = 297;
   const draw = async () => { const cardS = await build(m); if (fmt.value === 'card') { S = cardS; W = CW; H = CH; } else { S = framedPage(cardS, { L, officers, title, m, note }); W = 210; H = 297; }
-    style.textContent = fmt.value === 'card' ? '@page{size:85.6mm 54mm;margin:0}' : '@page{size:A4 portrait;margin:0}'; holder.classList.toggle('full', fmt.value === 'full'); holder.replaceChildren(toHtml(S, W, H)); fit(); };
+    style.textContent = fmt.value === 'card' ? `@page{size:${CW}mm ${CH}mm;margin:0}` : '@page{size:A4 portrait;margin:0}'; holder.classList.toggle('full', fmt.value === 'full'); holder.replaceChildren(toHtml(S, W, H)); fit(); };
   const fit = () => { const c = holder.firstChild; if (!c) return; const px = W * 96 / 25.4, s = Math.min(fmt.value === 'card' ? 3 : 1.2, ((main.clientWidth || innerWidth) - 8) / px); c.style.transform = 'scale(' + s + ')'; c.style.transformOrigin = 'top center'; holder.style.height = (H * 96 / 25.4 * s) + 'px'; };
   const pdf = async () => { try { const d = new window.jspdf.jsPDF({ unit: 'mm', format: fmt.value === 'card' ? [CW, CH] : 'a4', orientation: fmt.value === 'card' ? 'landscape' : 'portrait' }); drawPdf(d, S); d.save(fileName + '.pdf'); logAct('DOWNLOAD', logWhat); } catch (e) { toast(friendly(e)); } };
   const print = () => { logAct('PRINT', logWhat); window.print(); };

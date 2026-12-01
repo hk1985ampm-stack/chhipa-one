@@ -69,7 +69,7 @@ button.btn b,a.btn b,.btn .en,.btn small.hi{font-weight:700}
 .bs-flat button.btn.alt,.bs-flat a.btn.alt{background:var(--g2);color:var(--tx)}
 .bs-outline button.btn,.bs-outline a.btn{background:transparent;color:var(--tx);border:1.5px solid var(--c2);box-shadow:none}
 .bs-outline button.btn:not(.alt):hover,.bs-outline a.btn:not(.alt):hover{background:var(--c2);color:var(--onacc)}
-button.btn.bad,a.btn.bad{color:#b4403f!important}
+button.btn.bad,a.btn.bad{background:#fff!important;color:#b4403f!important;border:1.5px solid #b4403f!important}button.btn.bad *,a.btn.bad *{color:#b4403f!important}button.btn.bad:hover{background:#fdf1f0!important}
 button.btn:disabled{opacity:.5;cursor:not-allowed}
 .ba-lift button.btn:hover,.ba-lift a.btn:hover{transform:translateY(-2px);filter:brightness(1.05)}
 .ba-bounce button.btn:hover,.ba-bounce a.btn:hover{animation:bounce .5s}

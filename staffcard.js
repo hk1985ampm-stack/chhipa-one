@@ -2,7 +2,7 @@
 import { sb, h, ROLE_LABEL } from './core.js';
 import { getCfg } from './letterhead.js';
 import { brand, logoUrl } from './brand.js';
-import { CW, CH, dataUrl, cardShell, detailRows, measurer } from './idcard.js';
+import { CW, CH, dataUrl, cardShell, detailRows, measurer, qrBlock, nameBlock } from './idcard.js';
 import { prep, today } from './letterhead.js';
 import { qrPng, load } from './pdf.js';
 import { officersFor, allOfficers } from './officers.js';
@@ -11,12 +11,9 @@ import { cardPageView } from './cardframe.js';
 const initials = n => String(n || '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 export function staffSpec(c, m, logo, qr) {
   const { S, T, R, th } = cardShell({ logo, photo: c.photo, initials: initials(c.name), title: String(c.level_label || 'AUTHORISED REPRESENTATIVE').toUpperCase(), code: c.code, footer: 'Authorised representative of the society' }, m.split);
-  const nl = m.split(c.name, 8.6, true, 50).length > 1 ? m.split(c.name, 7.4, true, 50).slice(0, 2) : m.split(c.name, 8.8, true, 50);
-  nl.forEach((ln, i) => T(32, 19.8 + i * 3.7, ln, { size: nl.length > 1 ? 7.4 : 8.8, bold: true, color: th.dg }));
-  const ny = 19.8 + (nl.length - 1) * 3.7; R(32, ny + 1.5, 50, .35, { fill: th.go });
-  detailRows(T, m.split, [['DESIGNATION', c.designation || c.level_label], ['PHONE', c.phone], ['AREA', c.area], ['STATE', c.state]], 32, ny + 6, 4.4, 44, 20, th);
-  R(63.6, 28.2, 18.8, 18.8, { fill: [255, 255, 255], stroke: th.go, lw: .4, round: 1.4 }); S.push({ k: 'i', x: 64.8, y: 29.4, w: 16.4, h: 16.4, src: qr });
-  T(73, 49.4, 'SCAN TO VERIFY', { size: 3.6, bold: true, color: th.dg, align: 'center' });
+  const ny = nameBlock(T, R, m.split, th, c.name);
+  detailRows(T, m.split, [['DESIGNATION', c.designation || c.level_label], ['PHONE', c.phone], ['AREA', c.area], ['STATE', c.state]], 34, ny + 6.6, 4.4, 52, yy => yy < 38 ? 26 : 43, th, 3);
+  qrBlock(S, T, R, th, qr);
   return S;
 }
 
@@ -26,8 +23,8 @@ export async function bulkStaffPdf(list, mode = 'save') {
   const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'a4' });
   let logo = null; const lg = logoUrl((brand.data || {}).logo_path); if (lg) { try { logo = await dataUrl(lg); } catch {} }
   let y0 = headFull(doc, L, 'Staff ID Cards', list.length + ' cards', today());
-  list.forEach((c, i) => { const pg = Math.floor(i / 10), k = i % 10; if (k === 0 && pg > 0) { doc.addPage(); y0 = headFull(doc, L, 'Staff ID Cards', '', today()); }
-    const col = k % 2, row = Math.floor(k / 2), x = 14 + col * 92, y = y0 + 4 + row * 46.5; const cc = { ...c, level_label: c.designation || ROLE_LABEL[c.level] || c.level, area: (c.locations || []).join(', ') };
+  list.forEach((c, i) => { const pg = Math.floor(i / 6), k = i % 6; if (k === 0 && pg > 0) { doc.addPage(); y0 = headFull(doc, L, 'Staff ID Cards', '', today()); }
+    const col = k % 2, row = Math.floor(k / 2), x = 4 + col * 103, y = y0 + 4 + row * 69; const cc = { ...c, level_label: c.designation || ROLE_LABEL[c.level] || c.level, area: (c.locations || []).join(', ') };
     drawPdf(doc, staffSpec(cc, m, logo, qrPng('CJBWS|STAFF|' + (c.code || '') + '|' + c.name)), x, y); });
   footers(doc, L);
   if (mode === 'view') return doc.output('bloburl'); doc.save('staff-cards.pdf');
