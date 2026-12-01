@@ -2,6 +2,7 @@
 //   1. society header   2. State Admin + Location Admin details (ID no., phone, area)   3. the card   4. footer
 // One element list drives both the on-screen page and the PDF (same primitives as idcard.js).
 import { h, toast, friendly, logAct } from './core.js';
+import { bannerFont, brandingPanel } from './banner.js';
 import { THEMES, getCfg, prep, today } from './letterhead.js';
 import { measurer, toHtml, drawPdf, CW, CH, backSpec } from './idcard.js';
 import { nameLine, officerLine } from './officers.js';
@@ -15,16 +16,16 @@ export function scaleSpec(S, k, ox, oy) {
 // A4 portrait page: header, office bearers, card (scaled), note, footer
 export function framedPage(cardS, { L, officers, title, m, k, cw = CW, ch = CH, note }) {
   const dets = cardS.details || [], img2 = cardS.logo2; k = k || (dets.length ? 1.5 : 1.7);
-  const W = 210, H = 297, th = L.th, S = [], R = (x, y, w, h2, o = {}) => S.push({ k: 'r', x, y, w, h: h2, ...o }), T = (x, y, s, o = {}) => S.push({ k: 't', x, y, s: String(s), size: o.size || 8, bold: !!o.bold, italic: !!o.italic, color: o.color || [20, 20, 20], align: o.align || 'left' });
+  const W = 210, H = 297, th = L.th, S = [], R = (x, y, w, h2, o = {}) => S.push({ k: 'r', x, y, w, h: h2, ...o }), T = (x, y, s, o = {}) => S.push({ k: 't', x, y, s: String(s), size: o.size || 8, bold: !!o.bold, italic: !!o.italic, color: o.color || [20, 20, 20], align: o.align || 'left', f: o.f });
   R(0, 0, W, H, { fill: th.cr });
   const ban1 = cardS.ban1, ban2 = cardS.ban2;
   const fitImg = (y, hh, ban) => { R(0, y, W, hh, { fill: [255, 255, 255] }); const kk = Math.min(W / ban.w, hh / ban.h), w = ban.w * kk, h3 = ban.h * kk; S.push({ k: 'i', x: (W - w) / 2, y: y + (hh - h3) / 2, w, h: h3, src: ban.src }); };
   const rnd = (x, y, src) => { S.push({ k: 'c', x, y, r: 6.6, fill: th.go }); S.push({ k: 'c', x, y, r: 6, fill: [255, 255, 255] }); S.push({ k: 'i', x: x - 5, y: y - 5, w: 10, h: 10, src }); };
-  if (ban1) fitImg(0, 16, ban1); else { R(0, 0, W, 16, { fill: th.dg }); T(W / 2, 10.4, ((cardS.aiText || 'ALL INDIA CHHIPA JAMAT') + '').toUpperCase(), { size: 15, bold: true, color: [255, 255, 255], align: 'center' }); if (img2) rnd(W - 12, 8, img2); }
+  if (ban1) fitImg(0, 16, ban1); else { R(0, 0, W, 16, { fill: th.dg }); T(W / 2, 9.6, ((cardS.aiText || 'ALL INDIA CHHIPA JAMAT') + '').toUpperCase(), { size: 15, bold: true, color: [255, 255, 255], align: 'center', f: bannerFont() }); if (img2) rnd(W - 12, 8, img2); }
   if (ban2) fitImg(16, 16, ban2); else { R(0, 16, W, 16, { fill: th.dg }); if (L.img) rnd(12, 24, L.img);
-    T(W / 2, 22.2, m.fit(L.name, 13, true, 160), { size: 13, bold: true, color: [255, 255, 255], align: 'center' });
-    if (L.tag) T(W / 2, 26.6, m.fit(L.tag, 7.6, false, 160), { size: 7.6, color: [255, 245, 200], align: 'center' });
-    if (L.details) T(W / 2, 30.4, m.fit(L.details, 6.6, false, 160), { size: 6.6, color: [255, 255, 255], align: 'center' }); }
+    { const ln = [[(L.name || '').toUpperCase(), 13, true, [255, 255, 255]], [L.tag, 7.6, false, [255, 245, 200]], [L.details, 6.6, false, [255, 255, 255]]].filter(x => x[0]), cap = z => z * .3528, lead = z => cap(z) * 1.35;
+      const tot = ln.reduce((t, x) => t + lead(x[1]), 0); let y = 24 - tot / 2;
+      ln.forEach(x => { y += lead(x[1]); T(W / 2, y - (lead(x[1]) - cap(x[1]) * .72) / 2, m.fit(x[0], x[1], x[2], 165, bannerFont()), { size: x[1], bold: x[2], color: x[3], align: 'center', f: bannerFont() }); }); } }
   R(0, 16, W, .6, { fill: th.go }); R(0, 32, W, 1.4, { fill: th.go }); R(0, 33.4, W, .7, { fill: th.lt });
   // office bearers
   const st = officers.filter(o => o.level === 'state_admin'), la = officers.filter(o => o.level !== 'state_admin'), rows = Math.max(1, Math.min(3, Math.max(st.length, la.length))), oh = 12 + rows * 8.8, oy = 39;
@@ -68,7 +69,7 @@ export async function cardPageView(main, { heading, backHref, backText, build, o
   fmt.addEventListener('change', draw);
   main.querySelectorAll('.ld').forEach(e => e.remove());
   main.append(h('div', { class: 'backlink noprint' }, h('a', { href: backHref }, backText || '← Back')), h('h2', { class: 'noprint' }, heading), holder,
-    h('div', { class: 'card noprint' }, h('label', {}, 'Print format'), fmt, extra || null, h('div', { class: 'actions' }, h('button', { class: 'btn alt', onclick: print }, '🖨 Print'), h('button', { class: 'btn', onclick: pdf }, '⬇ Save PDF'))), style);
+    h('div', { class: 'card noprint' }, h('label', {}, 'Print format'), fmt, extra || null, h('div', { class: 'actions' }, h('button', { class: 'btn alt', onclick: print }, '🖨 Print'), h('button', { class: 'btn', onclick: pdf }, '⬇ Save PDF'))), await brandingPanel(), style);
   addEventListener('resize', fit); await draw(); setTimeout(fit, 120);
   return { redraw: draw };
 }

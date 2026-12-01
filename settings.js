@@ -11,6 +11,11 @@ export const THEMES = {
   obsidian: { n: 'Obsidian (dark)', dark: true, acc: '#5eead4', accL: '#7ef0de', gold: '#d6b46a', bg: '#0a0c10', card: '#12151b', tint: '#1a1e27', bd: '#252a35', tx: '#e9edf3', mu: '#8f9aad', hero: '#12151b', onacc: '#06201c' },
   indigo: { n: 'Midnight Indigo (dark)', dark: true, acc: '#8fa4ff', accL: '#aab9ff', gold: '#d6b46a', bg: '#090c1c', card: '#101532', tint: '#181e44', bd: '#242b5a', tx: '#e8ecff', mu: '#98a3d1', hero: '#101532', onacc: '#0b1030' },
 };
+THEMES.aurora = { n: 'Royal Aurora', nvg: true, vib: true, acc: '#5b2be0', accL: '#8a63ff', gold: '#ffb300', bg: '#f3f0ff', card: '#ffffff', tint: '#ebe5ff', bd: '#d9d0fb', tx: '#1d1442', mu: '#6a5f96', hero: '#5b2be0', onacc: '#ffffff' };
+THEMES.sunrise = { n: 'Emerald Sunrise', nvg: true, vib: true, acc: '#047857', accL: '#10b981', gold: '#f59e0b', bg: '#effaf4', card: '#ffffff', tint: '#d9f5e6', bd: '#bfe9d2', tx: '#0b2e22', mu: '#4f7a68', hero: '#047857', onacc: '#ffffff' };
+THEMES.majlis = { n: 'Rose Majlis', nvg: true, vib: true, acc: '#be185d', accL: '#ec4899', gold: '#f59e0b', bg: '#fff1f6', card: '#ffffff', tint: '#ffe0ec', bd: '#f9c6da', tx: '#3b0a22', mu: '#8a4a66', hero: '#be185d', onacc: '#ffffff' };
+THEMES.ocean = { n: 'Ocean Glow', nvg: true, vib: true, acc: '#0369a1', accL: '#0ea5e9', gold: '#f5a524', bg: '#eef8ff', card: '#ffffff', tint: '#d9efff', bd: '#bfe0f5', tx: '#082f49', mu: '#4b7390', hero: '#0369a1', onacc: '#ffffff' };
+THEMES.sunset = { n: 'Desert Sunset', nvg: true, vib: true, acc: '#c2410c', accL: '#f97316', gold: '#facc15', bg: '#fff6ee', card: '#ffffff', tint: '#ffe7d2', bd: '#f8d2b0', tx: '#3a1606', mu: '#8a5a3c', hero: '#c2410c', onacc: '#ffffff' };
 export const FONTS = {
   futura: ['Futura (geometric)', '"Avenir Next","Century Gothic","Segoe UI",system-ui,"Noto Sans Devanagari",sans-serif', '"Avenir Next","Century Gothic","Segoe UI",system-ui,"Noto Sans Devanagari",sans-serif'],
   system: ['Modern', 'system-ui,-apple-system,"Segoe UI","Noto Sans","Noto Sans Devanagari",sans-serif', 'system-ui,-apple-system,"Segoe UI","Noto Sans Devanagari",sans-serif'],
@@ -38,7 +43,7 @@ export function applySettings(s = getSettings()) {
   set('--c2', t.acc); set('--c1', t.accL); set('--c1m', t.acc); set('--c3', t.gold); set('--gold', t.gold); set('--g', t.acc); set('--c2d', t.dark ? '#000000' : 'rgba(0,0,0,.45)'); set('--c1l', t.tint);
   set('--g2', t.tint); set('--bg', t.bg); set('--card', t.card); set('--tx', t.tx); set('--mu', t.mu); set('--bd', t.bd); set('--hero', t.hero); set('--onacc', t.onacc);
   const f = FONTS[s.font] || FONTS.futura; set('--font', f[1]); set('--hfont', f[2]); set('--fs', (s.size || 16) + 'px');
-  r.classList.toggle('dark', !!t.dark); r.classList.toggle('nvg', !!t.nvg);
+  r.classList.toggle('dark', !!t.dark); r.classList.toggle('nvg', !!t.nvg); r.classList.toggle('vib', !!t.vib);
   ['bs-d3', 'bs-glass', 'bs-flat', 'bs-outline'].forEach(c => r.classList.remove(c)); r.classList.add('bs-' + (s.bstyle || 'd3'));
   ['ba-lift', 'ba-shine', 'ba-pulse', 'ba-bounce', 'ba-none'].forEach(c => r.classList.remove(c)); r.classList.add('ba-' + (s.banim || 'lift'));
   r.classList.toggle('cards-sharp', s.cards === 'sharp'); r.classList.toggle('no-motion', s.motion === 'off');

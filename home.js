@@ -6,17 +6,17 @@ import { SECTION_ORDER } from './nav.js';
 import { bannerStrip, communityOf, bn, VISION } from './banner.js';
 import { logoImg, brandName, brandSub, brand } from './brand.js';
 
-const APP_VERSION = 'v33 · Home redesign, banners, QR verify, card back';
+const APP_VERSION = 'v34 · Family card options, tree, seal, new themes';
 const tile = (href, en, hindi, soon, badge) =>
   h(soon ? 'div' : 'a', { class: 'tile' + (soon ? ' soon' : ''), href: soon ? null : href },
     h('span', { class: 'en' }, en), h('span', { class: 'hi' }, lang.v === 'ur' ? (UR[en] || hindi) : hindi), soon ? h('span', { class: 'tag' }, 'Coming in Phase ' + soon) : null, badge ? h('span', { class: 'badge' }, String(badge)) : null);
 
 
-const MAIN = [['👨‍👩‍👧', '#1b3a8a', 'Family Records', 'परिवार रिकॉर्ड', '#registry'], ['💍', '#d6336c', 'Matrimony', 'वैवाहिक', '#matrimony'], ['🎓', '#1971c2', 'Education', 'शिक्षा', 0], ['💼', '#2b8a3e', 'Business Directory', 'व्यापार निर्देशिका', 0],
-  ['🤲', '#f08c00', 'Welfare & Charity', 'कल्याण', '#donations'], ['⚖️', '#7048e8', 'Sulah Committee', 'सुलह कमेटी', 0], ['📅', '#2f9e44', 'News & Events', 'समाचार', '#announce'], ['📊', '#1c7ed6', 'Reports & Analytics', 'रिपोर्ट', '#reports'],
-  ['🏛', '#0c8599', 'Trust & Organization', 'ट्रस्ट', '#communities'], ['📁', '#7048e8', 'Document Centre', 'दस्तावेज़', 0], ['📍', '#2b8a3e', 'City & Area Directory', 'शहर निर्देशिका', '#communities'], ['⚙️', '#0b2459', 'Settings', 'सेटिंग', '#appsettings']];
-const mainMenu = sup => h('div', { class: 'mmenu' }, MAIN.map(([ic, col, en, hd, href]) => { const live = href && !(href === '#communities' && !sup);
-  return h(live ? 'a' : 'div', { class: 'mm' + (live ? '' : ' soon'), href: live ? href : null }, h('span', { class: 'mi', style: 'background:' + col }, ic), en, h('small', {}, hd)); }));
+const LIVE = sup => [['👨‍👩‍👧', '#1b3a8a', 'Family Records', 'परिवार रिकॉर्ड', '#registry'], ['➕', '#2b8a3e', 'Add Family', 'परिवार जोड़ें', '#add'], ['💍', '#d6336c', 'Matrimony', 'वैवाहिक', '#matrimony'], ['🤲', '#f08c00', 'Welfare & Charity', 'कल्याण', '#donations'],
+  ['📅', '#2f9e44', 'News & Events', 'समाचार', '#announce'], ['📊', '#1c7ed6', 'Reports & Analytics', 'रिपोर्ट', '#reports'], ['📷', '#7048e8', 'Scan QR', 'क्यू आर स्कैन', '#scan'], ...(sup ? [['🏛', '#0c8599', 'Trust & Organization', 'ट्रस्ट', '#communities']] : []), ['⚙️', '#0b2459', 'Settings', 'सेटिंग', '#appsettings']];
+const SOON = ['🎓 Education', '💼 Business Directory', '⚖️ Sulah Committee', '📁 Document Centre', '📍 City & Area Directory'];
+const mainMenu = (sup, ro) => h('div', {}, h('div', { class: 'mmenu' }, LIVE(sup).filter(x => !(ro && x[4] === '#add')).map(([ic, col, en, hd, href]) => h('a', { class: 'mm', href }, h('span', { class: 'mi', style: 'background:' + col }, ic), en, h('small', {}, hd)))),
+  h('details', { class: 'soonbox' }, h('summary', {}, '🚧 Coming soon (' + SOON.length + ')'), h('div', { class: 'soonchips' }, SOON.map(t => h('span', { class: 'chip' }, t)))));
 const cnt = q => q.then(x => x.count ?? '–').catch(() => '–');
 const statRow = () => { const L = [['👥', 'Members'], ['🏠', 'Families'], ['💼', 'Businesses'], ['🎓', 'Students']];
   const row = h('a', { class: 'mstats', href: '#dashboard' }, L.map(([i, l]) => h('div', {}, h('span', { class: 'si' }, i), h('b', {}, '…'), h('small', {}, l))));
@@ -78,12 +78,10 @@ export async function render(main) {
     bk.textContent = (days > 7 ? '⚠ ' : '✔ ') + 'Last backup: ' + (days === 0 ? 'today' : days + ' day(s) ago') + ' (' + d.kind + ')'; if (days > 7) bk.style.color = '#b3261e';
   });
   const bnr = bannerStrip(await communityOf(null), { sub: 'Welcome, ' + p.full_name });
-  main.append(bnr, statRow(), mainMenu(sup), updates(), vision(), h('div', { class: 'hero hh' }, logoImg(64), h('div', {}, h('b', {}, brandName()), brandSub() ? h('small', {}, brandSub()) : null, h('div', { class: 'gold' }, (brand.data && brand.data.estd ? 'ESTD ' + brand.data.estd + ' · ' : '') + (ROLE_LABEL[p.role] || '').toUpperCase()))),
-    h('h2', {}, hi('Welcome', 'स्वागत है'), ', ' + p.full_name),
-    h('div', { class: 'card' }, h('input', { type: 'search', placeholder: 'Search name, ID, mobile… · खोजें', onfocus: () => (location.hash = 'registry') })),
-    p.photo ? [] : h('a', { href: '#profile', class: 'card photo-nag' }, '📷 Please add your photo — it is printed on your ID card. Tap here.'),
-    installCard() || [], ann, sup ? bk : [], ['super_admin','location_admin'].includes(p.role) ? h('a', { href: '#completeness', class: 'card muted', style: 'display:block;font-size:13px' }, '📋 Data completeness & bulk edit — fill missing DOB, mobile, education… →') : [], chk,
-    h('section', { class: 'panel' }, h('div', { class: 'panel-h' }, h('h3', {}, '📊 ', hi('Dashboard', 'डैशबोर्ड')), h('a', { class: 'plink', href: '#dashboard' }, 'View full dashboard →')), dashboardBlock(lev, pend, false)),
-    h('section', { class: 'panel' }, h('div', { class: 'panel-h' }, h('h3', {}, '🗂 ', hi('Categories', 'श्रेणियाँ'))), SECTIONS.length > 1 ? tabs : [], body),
+  const attn = appr && (pend || lev || inb) ? h('div', { class: 'attn' }, pend ? h('a', { href: '#registry/pending' }, '⏳ ' + pend + ' pending approval' + (pend > 1 ? 's' : '')) : null, lev ? h('a', { href: '#events' }, '🎉 ' + lev + ' life event' + (lev > 1 ? 's' : '')) : null, inb ? h('a', { href: '#inbox' }, '📥 ' + inb + ' request' + (inb > 1 ? 's' : '')) : null) : null;
+  const tools = h('details', { class: 'tools panel' }, h('summary', {}, '🧰 All tools & office'), SECTIONS.length > 1 ? tabs : [], body);
+  main.append(bnr, h('div', { class: 'homegrid' },
+    h('div', { class: 'hg-l' }, statRow(), h('div', { class: 'card homesearch' }, h('input', { type: 'search', placeholder: 'Search name, ID, mobile… · खोजें', onfocus: () => (location.hash = 'registry') })), mainMenu(sup, p.read_only), p.photo ? [] : h('a', { href: '#profile', class: 'card photo-nag' }, '📷 Please add your photo — it is printed on your ID card. Tap here.'), tools),
+    h('div', { class: 'hg-r' }, attn || [], updates(), vision(), installCard() || [], ann, appr ? h('a', { href: '#completeness', class: 'card muted', style: 'display:block;font-size:13px' }, '📋 Data completeness & bulk edit →') : [], sup ? bk : [], chk)),
     h('p', { class: 'muted', style: 'text-align:center;font-size:12px;margin-top:18px' }, 'Chhipa One · ' + APP_VERSION));
 }

@@ -3,7 +3,7 @@
 import { sb, h, ageText } from './core.js';
 import { REL_LABELS } from './options.js';
 import { brand, logoUrl } from './brand.js';
-import { allIndiaLogoData, aiBannerData, localBannerData, aiBannerText } from './banner.js';
+import { allIndiaLogoData, aiBannerData, localBannerData, aiBannerText, bannerFont } from './banner.js';
 import { photoUrl } from './photo.js';
 import { loadPdfLibs, qrPng } from './pdf.js';
 import { THEMES, getCfg } from './letterhead.js';
@@ -20,14 +20,14 @@ const one = (split, s, size, bold, w) => { const l = split(String(s || '—'), s
 // Card shell shared by Member, Staff and Agent cards: two banner strips (All India on top, local society below; image if uploaded, text heading if not), gold rule, framed photo, code pill, footer. No gradients.
 // p = { ban1, ban2, logo, logo2, photo, initials, title, code, footer }; returns { S, T, R, th } so the caller adds the details (T and R are shifted down by OY).
 export function cardShell(p, split) {
-  const th = THEMES[getCfg().theme] || THEMES.navy, B = brand.data || {}, S = [], T0 = (x, y, s, o = {}) => S.push({ k: 't', x, y, s, size: o.size || 7, bold: !!o.bold, italic: !!o.italic, color: o.color || INK, align: o.align || 'left' });
+  const th = THEMES[getCfg().theme] || THEMES.navy, B = brand.data || {}, S = [], T0 = (x, y, s, o = {}) => S.push({ k: 't', x, y, s, size: o.size || 7, bold: !!o.bold, italic: !!o.italic, color: o.color || INK, align: o.align || 'left', f: o.f });
   const R0 = (x, y, w, h2, o = {}) => S.push({ k: 'r', x, y, w, h: h2, ...o }), T = (x, y, s, o) => T0(x, y + OY, s, o), R = (x, y, w, h2, o) => R0(x, y + OY, w, h2, o);
   R0(0, 0, CW, CH, { fill: th.cr });
   const strip = (y, ban, text, logo, left) => {
     if (ban) { R0(0, y, CW, 11, { fill: [255, 255, 255] }); const k = Math.min(CW / ban.w, 11 / ban.h), w = ban.w * k, hh = ban.h * k; S.push({ k: 'i', x: (CW - w) / 2, y: y + (11 - hh) / 2, w, h: hh, src: ban.src }); return; }
     R0(0, y, CW, 11, { fill: th.dg });
     if (logo) { const cx = left ? 7.2 : CW - 7.2; S.push({ k: 'c', x: cx, y: y + 5.5, r: 4.6, fill: th.go }); S.push({ k: 'c', x: cx, y: y + 5.5, r: 4.1, fill: [255, 255, 255] }); S.push({ k: 'i', x: cx - 3.5, y: y + 2, w: 7, h: 7, src: logo }); }
-    split(text, 7.6, true, logo ? 70 : 92).slice(0, 1).forEach(ln => T0(CW / 2, y + 6.6, ln, { size: 7.6, bold: true, color: [255, 255, 255], align: 'center' }));
+    split(text, 7.6, true, logo ? 70 : 92, bannerFont()).slice(0, 1).forEach(ln => T0(CW / 2, y + 6.5, ln, { size: 7.6, bold: true, color: [255, 255, 255], align: 'center', f: bannerFont() }));
   };
   strip(0, p.ban1, ((p.aiText || 'ALL INDIA CHHIPA JAMAT') + '').toUpperCase(), p.logo2, false);
   strip(11, p.ban2, ((B.header_line1 || B.name || 'CHHIPA JAMAT BARAR WELFARE SOCIETY') + '').toUpperCase(), p.logo, true);
@@ -90,10 +90,11 @@ export function drawPdf(doc, S, ox = 0, oy = 0) {
       const m = e.fill && e.stroke ? 'FD' : e.fill ? 'F' : 'S'; e.round ? doc.roundedRect(ox + e.x, oy + e.y, e.w, e.h, e.round, e.round, m) : doc.rect(ox + e.x, oy + e.y, e.w, e.h, m); }
     else if (e.k === 'c') { doc.setFillColor(...e.fill); if (e.stroke) { doc.setDrawColor(...e.stroke); doc.setLineWidth(e.lw || .3); } doc.circle(ox + e.x, oy + e.y, e.r, e.stroke ? 'FD' : 'F'); }
     else if (e.k === 'i') { try { doc.addImage(e.src, e.src.startsWith('data:image/jpeg') ? 'JPEG' : 'PNG', ox + e.x, oy + e.y, e.w, e.h, undefined, 'FAST'); } catch {} }
-    else if (e.k === 't') { doc.setFont('helvetica', e.bold && e.italic ? 'bolditalic' : e.bold ? 'bold' : e.italic ? 'italic' : 'normal'); doc.setFontSize(e.size); doc.setTextColor(...e.color); doc.text(e.s, ox + e.x, oy + e.y, { align: e.align }); }
+    else if (e.k === 't') { doc.setFont(e.f || 'helvetica', e.bold && e.italic ? 'bolditalic' : e.bold ? 'bold' : e.italic ? 'italic' : 'normal'); doc.setFontSize(e.size); doc.setTextColor(...e.color); doc.text(e.s, ox + e.x, oy + e.y, { align: e.align }); }
   }
 }
 
+const FF = { helvetica: 'Helvetica,Arial,sans-serif', times: '"Times New Roman",Times,serif', courier: '"Courier New",Courier,monospace' };
 export function toHtml(S, W = CW, H = CH) {
   const el = h('div', { class: 'idc', style: `width:${W}mm;height:${H}mm` });
   for (const e of S) {
@@ -101,7 +102,7 @@ export function toHtml(S, W = CW, H = CH) {
     if (e.k === 'r') { const lw = e.stroke ? (e.lw || .3) : 0, o = lw / 2; n = h('div', { class: 'ide', style: `left:${e.x - o}mm;top:${e.y - o}mm;width:${e.w + lw}mm;height:${e.h + lw}mm;box-sizing:border-box;${e.fill ? 'background:' + rgb(e.fill) + ';' : ''}${e.stroke ? `border:${lw}mm solid ${rgb(e.stroke)};` : ''}${e.round ? `border-radius:${e.round + o}mm;` : ''}` }); }
     else if (e.k === 'c') { const lw = e.stroke ? (e.lw || .3) : 0, o = e.r + lw / 2; n = h('div', { class: 'ide', style: `left:${e.x - o}mm;top:${e.y - o}mm;width:${o * 2}mm;height:${o * 2}mm;box-sizing:border-box;border-radius:50%;background:${rgb(e.fill)};${e.stroke ? `border:${lw}mm solid ${rgb(e.stroke)};` : ''}` }); }
     else if (e.k === 'i') n = h('img', { class: 'ide', src: e.src, alt: '', style: `left:${e.x}mm;top:${e.y}mm;width:${e.w}mm;height:${e.h}mm;object-fit:fill` });
-    else { const tx = e.align === 'center' ? '-50%' : e.align === 'right' ? '-100%' : '0'; n = h('div', { class: 'ide idt', style: `left:${e.x}mm;top:${e.y}mm;font-size:${e.size}pt;font-weight:${e.bold ? 700 : 400};font-style:${e.italic ? 'italic' : 'normal'};color:${rgb(e.color)};transform:translate(${tx},-.846em)` }, e.s); }
+    else { const tx = e.align === 'center' ? '-50%' : e.align === 'right' ? '-100%' : '0'; n = h('div', { class: 'ide idt', style: `left:${e.x}mm;top:${e.y}mm;font-size:${e.size}pt;font-weight:${e.bold ? 700 : 400};font-style:${e.italic ? 'italic' : 'normal'};color:${rgb(e.color)};${e.f ? 'font-family:' + FF[e.f] + ';' : ''}transform:translate(${tx},-.846em)` }, e.s); }
     el.append(n);
   }
   return el;
@@ -130,8 +131,8 @@ export async function cardParts(m, rel, fam, withPhoto = true, headName = '') {
   return { emName: fam.emergency_name || headName || '', emRel: fam.emergency_name ? fam.emergency_rel : (headName ? 'Head of Family' : ''), emPhone: fam.emergency_phone || fam.phone || '', logo, logo2, ban1, ban2, aiText: aiBannerText(), details: detailList(m, fam, headName), photo, qr: qrPng(verifyUrl(m.member_code)), initials: m.full_name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase(), name: m.full_name, mcode: m.member_code, fcode: fam.family_code,
     rel: REL_LABELS[rel] || rel, relToHead: rel === 'head' ? 'Head of Family' : (REL_LABELS[rel] || rel), headName: headName || (rel === 'head' ? m.full_name : ''), gender: m.gender ? m.gender[0].toUpperCase() + m.gender.slice(1) : '', age: m.dob || m.birth_year_est ? ageText(m).replace('~', '') : '', city: fam.locations && fam.locations.city, address: addrLine(fam), mobile: mobOf(m), blood: m.blood_group || '' };
 }
-export async function measurer() { await loadPdfLibs(); const doc = new window.jspdf.jsPDF({ unit: 'mm', format: [CW, CH], orientation: 'landscape' }); return { doc, split: (t, size, bold, w) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); return doc.splitTextToSize(t, w); },
-    fit: (t, size, bold, w) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); t = String(t); if (doc.getTextWidth(t) <= w) return t; while (t.length > 1 && doc.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t + '…'; } }; }
+export async function measurer() { await loadPdfLibs(); const doc = new window.jspdf.jsPDF({ unit: 'mm', format: [CW, CH], orientation: 'landscape' }); return { doc, split: (t, size, bold, w, f) => { doc.setFont(f || 'helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); return doc.splitTextToSize(t, w); },
+    fit: (t, size, bold, w, f) => { doc.setFont(f || 'helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); t = String(t); if (doc.getTextWidth(t) <= w) return t; while (t.length > 1 && doc.getTextWidth(t + '…') > w) t = t.slice(0, -1); return t + '…'; } }; }
 
 export async function renderClassic(main, id) {
   const { data, error } = await sb.from('members').select('id,member_code,full_name,photo_path,photo_pending,status,gender,dob,birth_year_est,blood_group, member_contacts(mobile), family_memberships(relation,is_active, families(id,family_code,locations(city)))').eq('id', id).maybeSingle();
