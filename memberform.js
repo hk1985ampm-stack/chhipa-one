@@ -45,6 +45,8 @@ export function memberForm(init = {}, { fixedRelation = null, ctx = null } = {})
   const wa = h('input', { type: 'tel', inputmode: 'numeric', value: v('whatsapp'), placeholder: 'WhatsApp number' });
   const email = h('input', { type: 'email', value: v('email'), placeholder: 'Email' });
   const mto = h('select'); const mtoWrap = h('div', { hidden: true }, h('label', {}, 'Married to · पति/पत्नी'), mto);
+  const spn = h('input', { value: v('spouse_name'), placeholder: 'If spouse is not listed in this family' });
+  const par = h('select'); const parWrap = h('div', { hidden: true }, h('label', {}, 'Child of · किसकी संतान'), par);
   syncAge();
   let photoData = init.photo || '';
   const prev = h('div', { class: 'ph sm' }, photoData ? h('img', { src: photoData, alt: '' }) : '📷');
@@ -63,6 +65,10 @@ export function memberForm(init = {}, { fixedRelation = null, ctx = null } = {})
     mtoWrap.hidden = !MARRIED.includes(r) || !c.length;
     mto.replaceChildren(h('option', { value: '' }, 'Select · चुनें'), c.map(p => h('option', { value: p.v, selected: p.v === preset }, p.label)));
     if (!preset && c.length === 1) mto.value = c[0].v;
+    const gk = ['grandson', 'granddaughter', 'great-grandson', 'great-granddaughter'].includes(r);
+    const pc = gk ? people.filter(p => ['son', 'daughter', 'grandson', 'granddaughter', 'daughter-in-law', 'son-in-law'].includes(p.relation) || p.relation === 'head') : [];
+    parWrap.hidden = !gk || !pc.length;
+    par.replaceChildren(h('option', { value: '' }, 'Select · चुनें'), pc.map(p => h('option', { value: p.v, selected: p.v === (init.parent_member || '') }, p.label)));
   };
   const autofill = () => {
     const r = rel.value; if (!r) return;
@@ -88,15 +94,17 @@ export function memberForm(init = {}, { fixedRelation = null, ctx = null } = {})
     fld("Father's name · पिता का नाम", father),
     h('div', { class: 'row' }, fld('Education · शिक्षा', edu.el), fld('Occupation · व्यवसाय', occ.el)),
     h('div', { class: 'row' }, fld('Marital status · वैवाहिक स्थिति', mar), fld('Blood group · रक्त समूह', bg)),
+    parWrap, fld('Spouse name · पति/पत्नी का नाम', spn),
     h('details', {}, h('summary', { class: 'muted' }, 'More details · और जानकारी'), fld("Mother's name", mother), fld('WhatsApp', wa), fld('Email', email)));
   const read = () => ({ photo: photoData, name: name.value.trim(), relation: fixedRelation || rel.value, gender: gender.value, dob: dob.value, age: dob.value ? '' : age.value, father_name: father.value.trim(),
     mobile: digits(mobile.value), education: edu.get(), occupation: occ.get(), marital_status: mar.value, blood_group: bg.value,
-    mother_name: mother.value.trim(), whatsapp: digits(wa.value), email: email.value.trim(), spouse_of: mtoWrap.hidden ? '' : mto.value });
+    mother_name: mother.value.trim(), whatsapp: digits(wa.value), email: email.value.trim(), spouse_of: mtoWrap.hidden ? '' : mto.value, spouse_name: spn.value.trim(), parent_member: parWrap.hidden ? '' : par.value });
   const validate = () => {
     const m = read();
     if (!m.name) return 'Please enter the name';
     if (!m.relation) return 'Please select the relation';
     if (!m.gender) return 'Please select gender';
+    if (!mtoWrap.hidden && !mto.value && mto.options.length > 2) return 'Select whose spouse this is (more than one possible)';
     if (mobile.value.trim() && m.mobile.length !== 10) return 'Mobile number must be 10 digits';
     if (!dob.value && age.value !== '' && (+age.value < 0 || +age.value > 120)) return 'Age must be between 0 and 120';
     if (dob.value && dob.value > new Date().toISOString().slice(0, 10)) return 'Date of birth cannot be in the future';

@@ -12,7 +12,7 @@ export const nextLang = () => LANGS[(LANGS.findIndex(l => l[0] === lang.v) + 1) 
 export const UR = {
   'Home': 'ہوم', 'Families': 'خاندان', 'Add': 'شامل کریں', 'Alerts': 'اطلاعات', 'Family Registry': 'خاندانی رجسٹر', 'Add Family': 'خاندان شامل کریں', 'Change Requests': 'تبدیلی کی درخواستیں',
   'Life Events': 'زندگی کے واقعات', 'Notifications': 'اطلاعات', 'Reports': 'رپورٹس', 'Data Quality': 'ڈیٹا کی جانچ', 'Removed Entries': 'ہٹائے گئے اندراجات', 'Pending Approvals': 'زیر التواء منظوری',
-  'Communities': 'برادریاں', 'Staff & Agents': 'اسٹاف / ایجنٹ', 'Agent Activity': 'ایجنٹ کی سرگرمی', 'Scan QR': 'کیو آر اسکین', 'Birthdays & WhatsApp': 'سالگرہ اور واٹس ایپ', 'Print Center': 'پرنٹ سینٹر',
+  'Communities & Trust': 'برادریاں اور ٹرسٹ', 'Staff & Agents': 'اسٹاف / ایجنٹ', 'Agent Activity': 'ایجنٹ کی سرگرمی', 'Scan QR': 'کیو آر اسکین', 'Birthdays & WhatsApp': 'سالگرہ اور واٹس ایپ', 'Print Center': 'پرنٹ سینٹر',
   'Excel Import / Export': 'ایکسل امپورٹ / ایکسپورٹ', 'Duplicates & Bulk Edit': 'ڈپلیکیٹ / بلک ایڈیٹ', 'Dropdown Lists': 'ڈراپ ڈاؤن فہرست', 'Backup': 'بیک اپ', 'Audit Log': 'آڈٹ لاگ',
   'Annual Donation': 'سالانہ چندہ', 'Zakat Calculator': 'زکوٰۃ کیلکولیٹر', 'Meetings': 'اجلاس', 'Sevaks': 'خدمت گار', 'Announcements': 'اعلانات', 'Events': 'تقریبات',
   'Email': 'ای میل', 'Password': 'پاس ورڈ', 'Sign out': 'سائن آؤٹ', 'Language': 'زبان', 'Save': 'محفوظ کریں', 'Search': 'تلاش', 'Welcome': 'خوش آمدید'

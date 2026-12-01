@@ -6,14 +6,14 @@ import { SECTION_ORDER } from './nav.js';
 import { bannerStrip, communityOf, bn, VISION } from './banner.js';
 import { logoImg, brandName, brandSub, brand } from './brand.js';
 
-const APP_VERSION = 'v34 · Family card options, tree, seal, new themes';
+const APP_VERSION = 'v35 · Spouse links, family tree v2, new looks & sign-in art';
 const tile = (href, en, hindi, soon, badge) =>
   h(soon ? 'div' : 'a', { class: 'tile' + (soon ? ' soon' : ''), href: soon ? null : href },
     h('span', { class: 'en' }, en), h('span', { class: 'hi' }, lang.v === 'ur' ? (UR[en] || hindi) : hindi), soon ? h('span', { class: 'tag' }, 'Coming in Phase ' + soon) : null, badge ? h('span', { class: 'badge' }, String(badge)) : null);
 
 
 const LIVE = sup => [['👨‍👩‍👧', '#1b3a8a', 'Family Records', 'परिवार रिकॉर्ड', '#registry'], ['➕', '#2b8a3e', 'Add Family', 'परिवार जोड़ें', '#add'], ['💍', '#d6336c', 'Matrimony', 'वैवाहिक', '#matrimony'], ['🤲', '#f08c00', 'Welfare & Charity', 'कल्याण', '#donations'],
-  ['📅', '#2f9e44', 'News & Events', 'समाचार', '#announce'], ['📊', '#1c7ed6', 'Reports & Analytics', 'रिपोर्ट', '#reports'], ['📷', '#7048e8', 'Scan QR', 'क्यू आर स्कैन', '#scan'], ...(sup ? [['🏛', '#0c8599', 'Trust & Organization', 'ट्रस्ट', '#communities']] : []), ['⚙️', '#0b2459', 'Settings', 'सेटिंग', '#appsettings']];
+  ['📅', '#2f9e44', 'News & Events', 'समाचार', '#announce'], ['📊', '#1c7ed6', 'Reports & Analytics', 'रिपोर्ट', '#reports'], ['📷', '#7048e8', 'Scan QR', 'क्यू आर स्कैन', '#scan'], ...(sup ? [['🏛', '#0c8599', 'Communities & Trust', 'समुदाय व ट्रस्ट', '#communities']] : []), ['⚙️', '#0b2459', 'Settings', 'सेटिंग', '#appsettings']];
 const SOON = ['🎓 Education', '💼 Business Directory', '⚖️ Sulah Committee', '📁 Document Centre', '📍 City & Area Directory'];
 const mainMenu = (sup, ro) => h('div', {}, h('div', { class: 'mmenu' }, LIVE(sup).filter(x => !(ro && x[4] === '#add')).map(([ic, col, en, hd, href]) => h('a', { class: 'mm', href }, h('span', { class: 'mi', style: 'background:' + col }, ic), en, h('small', {}, hd)))),
   h('details', { class: 'soonbox' }, h('summary', {}, '🚧 Coming soon (' + SOON.length + ')'), h('div', { class: 'soonchips' }, SOON.map(t => h('span', { class: 'chip' }, t)))));
@@ -58,7 +58,7 @@ export async function render(main) {
     ['community', ['🤝 ', hi('Community', 'समुदाय')], [tile('#announce', 'Announcements', 'घोषणाएँ'), tile('#cevents', 'Events', 'कार्यक्रम'), tile('#meetings', 'Meetings', 'बैठक'), tile('#sevaks', 'Sevaks', 'सेवक')]],
     ...(appr ? [['office', ['🏢 ', hi('Office', 'कार्यालय')], [
       tile('#registry/pending', 'Pending Approvals', 'लंबित स्वीकृति', false, pend),
-      sup ? tile('#communities', 'Communities', 'समुदाय') : null, sup ? tile('#staff', 'Staff & Agents', 'स्टाफ / एजेंट') : tile('#myteam', 'My Team · assign', 'मेरी टीम'),
+      sup ? tile('#communities', 'Communities & Trust', 'समुदाय व ट्रस्ट') : null, sup ? tile('#staff', 'Staff & Agents', 'स्टाफ / एजेंट') : tile('#myteam', 'My Team · assign', 'मेरी टीम'),
       tile('#activity', 'Agent Activity', 'एजेंट गतिविधि'), tile('#scan', 'Scan QR', 'क्यू आर स्कैन'), tile('#reglinks', 'Registration Links', 'पंजीकरण लिंक'), tile('#reminders', 'Birthdays & WhatsApp', 'रिमाइंडर'), (sup || p.can_export || ['location_admin'].includes(p.role)) ? tile('#print', 'Print Center', 'प्रिंट सेंटर') : null, tile('#excel', 'Excel Import / Export', 'एक्सेल'), tile('#tools', 'Duplicates & Bulk Edit', 'डुप्लिकेट / बल्क एडिट'), sup ? tile('#lists', 'Dropdown Lists', 'ड्रॉपडाउन सूची') : null, sup ? tile('#backup', 'Backup', 'बैकअप') : null, sup ? tile('#audit', 'Audit Log', 'ऑडिट लॉग') : null]]] : [])];
   let cur = sessionStorage.getItem('home_tab'); if (!SECTIONS.some(s => s[0] === cur)) cur = 'families';
   const body = h('div'), tabs = h('div', { class: 'chips cat-tabs' });

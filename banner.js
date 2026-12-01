@@ -59,6 +59,17 @@ export async function brandingPanel() {
     h('div', { class: 'bp-g' }, item('All India banner', 'ai', 'ai_banner', !!b.ai_banner), item('All India logo', 'ai', 'allindia', !!b.allindia), item('Local banner', 'loc', 'banner_path', !!c.banner_path), item('Local logo', 'loc', 'logo_path', !!c.logo_path), item('Community seal', 'loc', 'seal_path', !!c.seal_path)),
     h('p', { class: 'muted s' }, 'Hover a button to see the best image size. Every upload opens a cropper. Fonts: Settings → Banners & Logos.'));
 }
+// Local society / trust images (Communities & Trust → Logo & Label): banner + seal, each with its best size on hover.
+export function communityImages(c, refresh) {
+  const set = async (k, o, ext) => { try { const b = await pickAndCrop(o); if (!b) return; const path = await up(b, ext), { error } = await sb.rpc('community_set_branding', { p_id: c.id, p: { [k]: path } }); if (error) throw error; Object.keys(_c).forEach(x => delete _c[x]); await loadBrand(); toast('Saved'); refresh && refresh(); } catch (e) { toast(friendly(e)); } };
+  const clr = async k => { if (!confirm('Remove this image?')) return; const { error } = await sb.rpc('community_set_branding', { p_id: c.id, p: { [k]: '' } }); if (error) return toast(friendly(error)); Object.keys(_c).forEach(x => delete _c[x]); await loadBrand(); refresh && refresh(); };
+  const one = (label, k, o, ext, note, style) => h('div', { class: 'bp-i', title: HINT[k] }, h('b', {}, label), h('small', {}, note + ' · ' + HINT[k]),
+    c[k] ? h('img', { src: logoUrl(c[k]), alt: '', style }) : h('p', { class: 'muted s' }, 'Not added yet'),
+    h('div', { class: 'actions' }, h('button', { class: 'btn alt sm', title: HINT[k], onclick: () => set(k, o, ext) }, c[k] ? '⬆ Replace ' + label.toLowerCase() : '⬆ Upload ' + label.toLowerCase()), c[k] ? h('button', { class: 'btn alt sm bad', onclick: () => clr(k) }, '🗑 Remove') : null));
+  return h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Banner & Seal'),
+    one('Banner', 'banner_path', O.banner_path, 'jpg', 'Wide banner printed under the All India banner on cards', 'max-width:100%;max-height:90px;border-radius:10px;display:block;margin:6px 0'),
+    one('Seal', 'seal_path', O.seal_path, 'png', 'Community seal printed on the Family card', 'width:80px;height:80px;object-fit:contain;display:block;margin:6px 0'));
+}
 export const VISION = 'A united community, prosperous future for generations to come.';
 
 // Banners page (Super Admin): upload / replace / remove every banner and logo (each opens the cropper first).
@@ -85,7 +96,7 @@ export async function render(main) {
     box('All India Chhipa Jamat banner (wide)', 'ai_banner', { aspect: 6, out: 1200, quality: .9, title: 'All India banner (wide)' }, 'Fixed top banner on every ID card, Family card and print. Use a wide image (6:1).'),
     box('All India Chhipa Jamat logo (round)', 'allindia', { aspect: 1, out: 256, type: 'image/png', title: 'All India logo', round: true }, 'Shown on the right of the app banner and in headers.', 'width:80px;height:80px;border-radius:50%;object-fit:contain;display:block;margin:8px 0'),
     box('Home welcome photo (optional)', 'hero', { aspect: 2, out: 1000, quality: .82, title: 'Welcome photo' }, 'Photo on the right of the Welcome banner on Home (for example the masjid).'),
-    h('h3', {}, 'Local Chhipa Jamat / welfare societies'), await local()); };
+    h('div', { class: 'card' }, h('b', {}, 'Local society / trust banner, logo & seal'), h('p', { class: 'muted s' }, 'These now live inside each community: Communities & Trust → open the community → Logo & Label.'), h('a', { class: 'btn alt sm', href: '#communities' }, 'Open Communities & Trust'))); };
   main.append(h('h2', {}, 'Banners & Logos'), h('p', { class: 'muted s' }, 'Every upload opens a cropper so the image fits its spot. You can replace or remove any image.'),
     h('div', { class: 'card' }, h('label', {}, 'All India text heading (used when no banner image)'), title, h('label', {}, 'Font for text headings on cards and prints'), fontSel, h('label', {}, 'Home "Our Vision" text'), vis,
       h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => { cur.title = title.value.trim(); cur.font = fontSel.value; if (cur.font === 'helvetica') delete cur.font; cur.vision = vis.value.trim(); if (!cur.title) delete cur.title; if (!cur.vision) delete cur.vision; save(); } }, 'Save text'))), prev);

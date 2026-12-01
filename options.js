@@ -6,7 +6,7 @@ export const RELATIONS = [
 export const REL_LABELS = Object.fromEntries([...RELATIONS.map(r => [r[0], r[1]]), ['former-head', 'Former head'], ['great-grandson', 'Great-grandson'], ['great-granddaughter', 'Great-granddaughter']]);
 export const GENDERS = [['male', 'Male', 'पुरुष'], ['female', 'Female', 'महिला'], ['other', 'Other', 'अन्य']];
 export const FAMILY_TYPES = [['Joint', 'Joint', 'संयुक्त'], ['Nuclear', 'Nuclear', 'एकल'], ['Other', 'Other', 'अन्य']];
-export const MARITAL = [['Unmarried', 'Unmarried', 'अविवाहित'], ['Married', 'Married', 'विवाहित'], ['Widowed', 'Widowed', 'विधवा/विधुर'], ['Divorced', 'Divorced', 'तलाकशुदा']];
+export const MARITAL = [['Unmarried', 'Unmarried', 'अविवाहित'], ['Married', 'Married', 'विवाहित'], ['Widowed', 'Widowed', 'विधवा/विधुर'], ['Separated', 'Separated (still married)', 'अलग रह रहे'], ['Divorced', 'Divorced', 'तलाकशुदा']];
 export const EDUCATION = ['Illiterate', 'Primary (1-5)', 'Middle (6-8)', '10th', '12th', 'Diploma / ITI', 'Graduate', 'Post-graduate', 'Professional (Engg/Medical/CA etc.)', 'Other'];
 export const OCCUPATIONS = ['Student', 'Business', 'Service', 'Farmer', 'Labour', 'Housewife', 'Retired', 'Professional', 'Unemployed', 'Other'];
 export const DEFAULTS = { gotra: ['Taak', 'Bhati (Bhatee)', 'Chauhan', 'Deora (Doera)', 'Rao', 'Panwar', 'Molani', 'Kukda', 'Sonawa', 'Mandawara', 'Gohil (Gahlot)', 'Bhavsar', 'Dilwari', 'Rangara'],

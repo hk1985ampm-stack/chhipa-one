@@ -100,7 +100,7 @@ async function render() {
       h('button', { onclick: () => { setLang(nextLang()); render(); }, title: 'Language' }, LANGS.find(l => l[0] === lang.v)[1]),
       h('button', { onclick: () => sb.auth.signOut() }, hi('Sign out', 'साइन आउट')))
     : h('header', { class: 'bar homebar' }, logoImg(46), h('div', { class: 'ttl' }, h('h1', {}, 'Chhipa ', h('em', {}, 'One')), h('small', {}, brandSub() || 'A Community Connected. A Future United.')), sq, bell, avatar);
-  const NAV = [['', '🏠', 'Home'], ['registry', '👥', 'Members'], ro ? null : ['add', '➕', 'Add Family'], ['matrimony', '💍', 'Matrimony'], ['donations', '🤲', 'Welfare'], ['announce', '📅', 'News & Events'], ['reports', '📊', 'Reports'], sup ? ['communities', '🏛', 'Trust & Org.'] : null, ['dashboard', '📈', 'Dashboard'], ['appsettings', '⚙️', 'Settings']].filter(Boolean);
+  const NAV = [['', '🏠', 'Home'], ['registry', '👥', 'Members'], ro ? null : ['add', '➕', 'Add Family'], ['matrimony', '💍', 'Matrimony'], ['donations', '🤲', 'Welfare'], ['announce', '📅', 'News & Events'], ['reports', '📊', 'Reports'], sup ? ['communities', '🏛', 'Communities & Trust'] : null, ['dashboard', '📈', 'Dashboard'], ['appsettings', '⚙️', 'Settings']].filter(Boolean);
   const SN = [['🎓', 'Education'], ['💼', 'Business'], ['📁', 'Documents'], ['📍', 'City directory']];
   const side = h('aside', { class: 'sidebar noprint' }, ...NAV.map(([r, i, t]) => h('a', { href: '#' + r, class: route === r ? 'on' : '' }, h('span', { class: 'ic' }, i), h('b', {}, t))),
     h('details', { class: 'sn' }, h('summary', {}, '🚧 Coming soon'), SN.map(([i, t]) => h('span', { class: 'soon', onclick: () => toast(t + ' is coming soon') }, h('span', { class: 'ic' }, i), h('b', {}, t)))),

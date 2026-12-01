@@ -22,7 +22,7 @@ export async function render(main, arg) {
     e ? toast(friendly(e)) : (toast('Community added'), reload());
   };
   main.append(...[
-    h('h2', {}, hi('Communities', 'समुदाय')),
+    h('h2', {}, hi('Communities & Trust', 'समुदाय व ट्रस्ट')),
     !data.length ? h('div', { class: 'card muted' }, 'No community yet. Add the first one below.') : null,
     ...data.map(c => h('a', { class: 'card comm', href: '#communities/' + c.id },
       h('div', { class: 'item' }, h('b', {}, c.name), stPill(c.status)),
@@ -110,7 +110,7 @@ async function detail(main, id) {
     return h('div', {}, q, out);
   };
 
-  main.append(h('div', { class: 'backlink noprint' }, h('a', { href: '#communities' }, '← Communities')),
+  main.append(h('div', { class: 'backlink noprint' }, h('a', { href: '#communities' }, '← Communities & Trust')),
     h('div', { class: 'card' }, h('div', { class: 'item' }, h('h2', { style: 'margin:0' }, c.name), stPill(c.status)),
       statsRow(c, TC[c.id]),
       h('p', { class: 'actions-card' }, c.status === 'active' ? h('button', { class: 'btn alt sm', onclick: () => setStatus('suspended') }, 'Deactivate community') : h('button', { class: 'btn sm', onclick: () => setStatus('active') }, 'Reactivate community'),

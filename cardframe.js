@@ -69,7 +69,7 @@ export async function cardPageView(main, { heading, backHref, backText, build, o
   fmt.addEventListener('change', draw);
   main.querySelectorAll('.ld').forEach(e => e.remove());
   main.append(h('div', { class: 'backlink noprint' }, h('a', { href: backHref }, backText || '← Back')), h('h2', { class: 'noprint' }, heading), holder,
-    h('div', { class: 'card noprint' }, h('label', {}, 'Print format'), fmt, extra || null, h('div', { class: 'actions' }, h('button', { class: 'btn alt', onclick: print }, '🖨 Print'), h('button', { class: 'btn', onclick: pdf }, '⬇ Save PDF'))), await brandingPanel(), style);
+    h('div', { class: 'card noprint' }, h('label', {}, 'Print format'), fmt, extra || null, h('div', { class: 'actions' }, h('button', { class: 'btn alt', onclick: print }, '🖨 Print'), h('button', { class: 'btn', onclick: pdf }, '⬇ Save PDF'))), style);
   addEventListener('resize', fit); await draw(); setTimeout(fit, 120);
   return { redraw: draw };
 }

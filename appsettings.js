@@ -1,6 +1,7 @@
 // App Settings: theme, font, text size, button style and animation (saved on this device)
 import { h, hi, toast, state, friendly } from './core.js';
-import { THEMES, FONTS, BSTYLES, BANIMS, getSettings, saveSettings, useSocietyLook, saveSocietyLook, hasOwn, societyLook } from './settings.js';
+import { ARTS, artId } from './artworks.js';
+import { THEMES, FONTS, BSTYLES, BANIMS, ICONS, CARDS, PGANS, BGANS, getSettings, saveSettings, useSocietyLook, saveSocietyLook, hasOwn, societyLook } from './settings.js';
 
 export async function render(main) {
   let s = getSettings();
@@ -9,15 +10,20 @@ export async function render(main) {
   const draw = () => main.replaceChildren(
     h('h2', {}, '⚙️ ', hi('App Settings', 'ऐप सेटिंग')), h('p', { class: 'muted s' }, 'Saved on this phone / computer. Each person can choose their own look.'),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '🎨 Theme · थीम'),
-      h('div', { class: 'themes' }, Object.entries(THEMES).map(([k, t]) => h('button', { class: 'theme' + (s.theme === k ? ' on' : ''), onclick: () => set('theme', k), style: `background:${t.card};color:${t.tx};--sw:${t.acc};--sg:${t.gold}` }, h('i', { class: 'sw' }), h('span', {}, t.n))))),
+      h('div', { class: 'themes' }, Object.entries(THEMES).map(([k, t]) => h('button', { class: 'theme' + (s.theme === k ? ' on' : ''), onclick: () => set('theme', k), style: `background:${t.mesh || t.card};color:${t.tx};--sw:${t.acc};--sg:${t.gold}` }, h('i', { class: 'sw', style: `background:linear-gradient(135deg,${t.acc},${t.accL})` }), h('span', {}, t.n))))),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '🔤 Font · फ़ॉन्ट'), chips(FONTS, 'font', v => v[0]),
       h('label', {}, 'Text size · ' + s.size + ' px'), h('input', { type: 'range', min: 14, max: 20, step: 1, value: s.size, oninput: e => { s = { ...s, size: +e.target.value }; saveSettings(s); e.target.previousSibling.textContent = 'Text size · ' + s.size + ' px'; } })),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '🔘 Buttons · बटन'), h('label', {}, 'Style'), chips(BSTYLES, 'bstyle', v => v), h('label', {}, 'Animation'), chips(BANIMS, 'banim', v => v),
       h('div', { class: 'actions', style: 'margin-top:12px' }, h('button', { class: 'btn' }, 'Try me'), h('button', { class: 'btn alt' }, 'Try me too'))),
-    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '🪄 Cards & motion'), h('label', {}, 'Card corners'), chips({ soft: 'Rounded', sharp: 'Sharp' }, 'cards', v => v),
-      h('label', {}, 'Page animations'), chips({ on: 'On', off: 'Off (faster)' }, 'motion', v => v)),
-    state.profile.role === 'super_admin' ? h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '🏛 Society default look'), h('p', { class: 'muted s' }, 'Everyone who has not chosen their own look sees the society default (also on the login page).'),
-      h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: async () => { const r = await saveSocietyLook(s); toast(r.error ? friendly(r.error) : 'Saved as the society default for everyone'); } }, 'Use this look for everyone'),
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '🪄 Cards, icons & motion'), h('label', {}, 'Card style (Glassmorphism, soft 3D …)'), chips(CARDS, 'cards', v => v),
+      h('label', {}, 'Icon style (home menu)'), chips(ICONS, 'icons', v => v), h('div', { class: 'icprev' }, [['👨‍👩‍👧', '#1b3a8a'], ['💍', '#d6336c'], ['🤲', '#f08c00'], ['📊', '#1c7ed6']].map(([i, c]) => h('a', { class: 'mm' }, h('span', { class: 'mi', style: 'background:' + c }, i)))),
+      h('label', {}, 'Page entrance animation'), chips(PGANS, 'pgan', v => v), h('label', {}, 'Background animation'), chips(BGANS, 'bgan', v => v),
+      h('label', {}, 'All animations'), chips({ on: 'On', off: 'Off (faster)' }, 'motion', v => v)),
+    state.profile.role === 'super_admin' ? h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '🖼 Sign-in artwork'), h('p', { class: 'muted s' }, 'Super Admin: choose the animated artwork everyone sees on the sign-in page (phone and desktop).'),
+      h('div', { class: 'artpick' }, Object.entries(ARTS).map(([k, a]) => { const on = artId(societyLook().art) === k, d = h('div', { class: 'art-th' }); d.innerHTML = a.svg;
+        return h('button', { class: 'artopt' + (on ? ' on' : ''), style: 'background:' + a.bg, onclick: async () => { const r = await saveSocietyLook({ ...societyLook(), art: k }); toast(r.error ? friendly(r.error) : 'Sign-in artwork: ' + a.n); draw(); } }, d, h('span', {}, (on ? '✓ ' : '') + a.n)); }))) : null,
+    state.profile.role === 'super_admin' ? h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '🏛 Society default look'), h('p', { class: 'muted s' }, 'Everyone who has not chosen their own look sees the society default (also on the login page). The sign-in artwork above is saved at once.'),
+      h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: async () => { const r = await saveSocietyLook({ ...s, art: societyLook().art }); toast(r.error ? friendly(r.error) : 'Saved as the society default for everyone'); } }, 'Use this look for everyone'),
         h('button', { class: 'btn alt', onclick: async () => { const r = await saveSocietyLook(null); toast(r.error ? friendly(r.error) : 'Society default cleared'); } }, 'Clear default'))) : null,
     h('div', { class: 'actions' }, h('button', { class: 'btn alt', onclick: () => { useSocietyLook(); s = getSettings(); toast(Object.keys(societyLook()).length ? 'Using the society look' : 'Back to the standard look'); draw(); } }, 'Reset')));
   draw();

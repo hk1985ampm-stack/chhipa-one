@@ -35,7 +35,7 @@ export async function render(main) {
 
   main.append(
     h('h2', {}, hi('Locations', 'स्थान')),
-    h('div', { class: 'card' }, h('h3', {}, 'Communities'),
+    h('div', { class: 'card' }, h('h3', {}, 'Communities & Trust'),
       h('div', { class: 'list' }, c.data.length ? c.data.map(x => h('div', { class: 'item' }, h('span', {}, x.name), h('span', { class: 'pill ' + (x.status === 'active' ? 'active' : 'suspended') }, x.status)))
         : h('p', { class: 'muted' }, 'No community yet. Add the first one below.')),
       h('label', {}, 'Community name'), cn, h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Type'), ct), h('div', {}, h('label', {}, 'Registration no.'), cr)),

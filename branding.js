@@ -2,6 +2,7 @@ import { sb, h, hi, toast, friendly } from './core.js';
 import { logoUrl, squareLogo, brand, loadBrand } from './brand.js';
 import { pickAndCrop } from './crop.js';
 import { loadPdfLibs } from './pdf.js';
+import { communityImages } from './banner.js';
 
 const FIELDS = [['short_name', 'Short name', 'CJBWS'], ['tagline', 'Tagline / place (shown under the title)', 'Chandur Bazar'], ['estd', 'ESTD year', '2016'],
   ['header_line1', 'PDF header line 1', 'CHHIPA JAMAT BARAR WELFARE SOCIETY'], ['header_line2', 'PDF header line 2', 'Chandur Bazar, Maharashtra - All India'],
@@ -92,6 +93,7 @@ export async function brandingTab(c, reload) {
       h('label', {}, 'Title'), txt('poster_title', 'Chhipa One'), h('label', {}, 'Line under the title'), txt('scan_text', 'Scan to open the app'),
       h('div', { class: 'chips' }, tog('show_header', 'Header'), tog('show_logo', 'Logo'), tog('show_url', 'Link'), tog('show_address', 'Address'), tog('show_contact', 'Contact'), tog('show_footer', 'Footer')),
       h('p', { class: 'muted s' }, 'Title, header, address, contact and footer text come from the fields above. Tap Save branding to keep your design.'), prev2),
+    communityImages(row, reload),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'QR & printable label'), qrBox,
       h('div', { class: 'actions' }, h('button', { class: 'btn alt', onclick: png }, '⬇ QR picture'), h('button', { class: 'btn', onclick: poster }, '🖨 Print label (PDF)')),
       h('p', { class: 'muted s' }, 'Print the poster for the office or mosque notice board. Anyone who scans it opens the app link.')));

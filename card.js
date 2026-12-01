@@ -38,12 +38,11 @@ export async function render(main, id) {
     h('label', { class: 'chk' }, allCb, ' All table columns (untick to choose columns)'), h('div', { class: 'colpick' }, cbs.map(c => h('label', { class: 'chk' }, c.cb, ' ' + c.t))),
     h('label', { class: 'chk' }, treeCb, ' 🌳 Add Family Tree page (photo + name)'));
   main.querySelectorAll('.ld').forEach(e => e.remove());
-  const bp = await brandingPanel();
   main.append(...[
     h('style', {}, '@page{size:A4 landscape;margin:0}'),
     h('div', { class: 'noprint actions' }, h('a', { class: 'btn alt', href: '#family/' + id }, '← Back'),
       h('button', { class: 'btn alt', onclick: () => { logAct('PRINT', 'Family card ' + (fam.family_code || '')); window.print(); } }, '🖨 Print'), h('button', { class: 'btn', onclick: save }, '⬇ Save PDF'),
       h('a', { class: 'btn alt', target: '_blank', rel: 'noopener', href: 'https://wa.me/?text=' + encodeURIComponent(text) }, 'WhatsApp')),
-    h('p', { class: 'muted s noprint' }, 'A4 landscape. This screen, Print and Save PDF all use the same layout.'), opts, bp, holder]);
+    h('p', { class: 'muted s noprint' }, 'A4 landscape. This screen, Print and Save PDF all use the same layout.'), opts, holder]);
   paint(); setTimeout(fit, 150); addEventListener('resize', fit);
 }

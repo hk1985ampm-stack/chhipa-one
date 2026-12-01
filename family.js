@@ -17,7 +17,7 @@ const REASON = { married: 'Married — moved to husband’s family', removed: 'R
 
 export async function render(main, id) {
   const q1 = () => sb.from('families').select('*, locations(code,city,state,community_id)').eq('id', id).maybeSingle();
-  const q2 = () => sb.from('family_memberships').select('id,relation,is_active,end_date,reason,created_at, members(id,member_code,full_name,father_name,gender,dob,birth_year_est,photo_path,status,education,occupation,marital_status,blood_group,photo_pending,record_state,mother_name,version,removed_at,removed_reason,extra, member_contacts(mobile,whatsapp,email))').eq('family_id', id);
+  const q2 = () => sb.from('family_memberships').select('id,relation,is_active,end_date,reason,created_at, members(id,member_code,full_name,father_name,gender,dob,birth_year_est,photo_path,status,education,occupation,marital_status,blood_group,photo_pending,record_state,mother_name,version,removed_at,removed_reason,extra,spouse_name,parent_member,birth_family_id, member_contacts(mobile,whatsapp,email))').eq('family_id', id);
   const q3 = () => sb.from('family_history').select('*').eq('family_id', id).order('created_at', { ascending: false });
   const [f, ms, hs] = await Promise.all([cached('fam_' + id, q1), cached('mem_' + id, q2), cached('his_' + id, q3)]);
   const offline = f.offline || ms.offline;
@@ -53,6 +53,19 @@ export async function render(main, id) {
   const marriages = mar.data || [];
   const others = [...new Set(marriages.flatMap(x => [x.member1_id, x.member2_id]).filter(x => !names[x]))];
   if (others.length) { const { data } = await sb.from('members').select('id,full_name').in('id', others); (data || []).forEach(x => (names[x.id] = x.full_name)); }
+  const parIds = [...new Set(rows.map(r => r.members.parent_member).filter(x => x && !names[x]))];
+  if (parIds.length) { const { data } = await sb.from('members').select('id,full_name').in('id', parIds); (data || []).forEach(x => (names[x.id] = x.full_name)); }
+  const [mo, anc] = await Promise.all([sb.rpc('family_married_out', { p_family: id }), sb.from('family_ancestors').select('id,name,relation,level').eq('family_id', id).order('level').order('created_at')]);
+  const marriedOut = mo.data || [], ancestors = anc.data || [];
+  const bfam = {};
+  await Promise.all(rows.filter(r => live(r) && ['daughter-in-law', 'spouse'].includes(r.relation) && r.members.birth_family_id && r.members.birth_family_id !== id).map(async r => { const { data } = await sb.rpc('member_birth_family', { p_member: r.members.id }); if (data && data[0]) bfam[r.members.id] = data[0]; }));
+  const ST = { married: 'Wife/Husband of', separated: 'Separated from', divorced: 'Divorced from', widowed: 'Widow/er of' };
+  const spouseLines = m => {
+    const L = marriages.filter(x => x.record_state === 'approved' && [x.member1_id, x.member2_id].includes(m.id)).sort((a, b) => (a.status === 'married' ? -1 : 1) - (b.status === 'married' ? -1 : 1))
+      .map(x => { const o = x.member1_id === m.id ? x.member2_id : x.member1_id; return { st: x.status, nm: names[o] || 'spouse', cls: x.status === 'married' ? 'ok' : 'warn' }; });
+    if (!L.length && m.spouse_name) L.push({ st: m.marital_status === 'Divorced' ? 'divorced' : m.marital_status === 'Separated' ? 'separated' : 'married', nm: m.spouse_name, cls: '' });
+    return L;
+  };
   const pending = (pend.data || []).filter(e => mids.some(m => JSON.stringify(e.payload).includes(m)) || e.payload.family_id === id);
 
   const review = async (decision, reason) => {
@@ -221,10 +234,20 @@ export async function render(main, id) {
   const purgeFam = () => { if (ask('This deletes the family and its members FOREVER.\nType DELETE to confirm') === 'DELETE') sb.rpc('purge_family', { p_id: id, p_confirm: 'DELETE' }).then(({ error }) => error ? toast(friendly(error)) : (toast('Deleted permanently'), location.hash = 'registry')); };
   const removeMem = m => { const r = ask('Why remove ' + m.full_name + '?'); if (r) run(sb.rpc('member_remove', { p_id: m.id, p_reason: r }), 'Member removed'); };
   const purgeMem = m => { if (ask('Delete ' + m.full_name + ' FOREVER?\nType DELETE to confirm') === 'DELETE') run(sb.rpc('purge_member', { p_id: m.id, p_confirm: 'DELETE' }), 'Deleted permanently'); };
+  function ancForm(a) {
+    const nm = h('input', { value: a ? a.name : '', placeholder: 'Name' }), rl = h('input', { value: a ? a.relation : '', placeholder: 'Relation (e.g. Grandfather, Great-grandfather)' });
+    const lv = h('select', {}, [[1, 'Parents’ generation'], [2, 'Grandparents’ generation'], [3, 'Great-grandparents'], [4, '4th generation up']].map(([v, t]) => h('option', { value: v, selected: a ? a.level === v : v === 2 }, t)));
+    card((a ? 'Edit' : 'Add') + ' earlier generation · पूर्वज', field('Name · नाम', nm), field('Relation to the head · संबंध', rl), field('Generation', lv),
+      h('p', { class: 'muted' }, 'Only name and relation are needed. Shown above the head in the family tree.'),
+      bar(sub('Save', async b => { if (!nm.value.trim() || !rl.value.trim()) return toast('Enter name and relation'); b.disabled = true;
+        const { error } = await sb.rpc('family_ancestor_save', { p_family: id, p_name: nm.value, p_relation: rl.value, p_level: +lv.value, p_id: a ? a.id : null });
+        error ? (b.disabled = false, toast(friendly(error))) : (toast('Saved'), reload()); })));
+  }
+  const delAnc = a => { if (confirm('Remove ' + a.name + ' from earlier generations?')) run(sb.rpc('family_ancestor_delete', { p_id: a.id }), 'Removed'); };
   function editMember(r) {
     const m = r.members, c = Array.isArray(m.member_contacts) ? m.member_contacts[0] : m.member_contacts;
     const mf = memberForm({ name: m.full_name, relation: r.relation, gender: m.gender, dob: m.dob, age: m.birth_year_est ? new Date().getFullYear() - m.birth_year_est : '', father_name: m.father_name, mother_name: m.mother_name,
-      education: m.education, occupation: m.occupation, marital_status: m.marital_status, blood_group: m.blood_group, mobile: c && c.mobile, whatsapp: c && c.whatsapp, email: c && c.email }, { fixedRelation: r.relation }), cf = cfBlock(m.extra || {});
+      education: m.education, occupation: m.occupation, marital_status: m.marital_status, blood_group: m.blood_group, spouse_name: m.spouse_name, parent_member: m.parent_member, mobile: c && c.mobile, whatsapp: c && c.whatsapp, email: c && c.email }, { fixedRelation: r.relation }), cf = cfBlock(m.extra || {});
     card('Edit member · ' + m.full_name, mf.el, cf.el, bar(sub('Save', async b => {
       const e = mf.validate(); if (e) return toast(e); b.disabled = true;
       const { photo, ...pl } = mf.read(); const ex = cf.read(); if (ex) pl.extra = ex;
@@ -280,7 +303,10 @@ export async function render(main, id) {
         h('div', { class: 'mem-top' }, memAvatar(m), h('div', { class: 'mem-txt' },
           h('div', { class: 'item' }, h('span', {}, h('b', {}, m.full_name), ' · ', relLabel(r.relation)), m.member_code ? h('span', { class: 'muted nowrap' }, m.member_code) : pill(m.record_state)),
           h('div', { class: 'muted', style: 'font-size:14px' }, [m.gender, ageText(m), m.marital_status, m.blood_group && 'Blood ' + m.blood_group, m.education, m.occupation, mobile(m),
-            ...cfSummary(m), m.status === 'deceased' ? 'Deceased' : gone ? 'Removed' + (m.removed_reason ? ': ' + m.removed_reason : '') : hist ? (REASON[r.reason] || 'Historical') : null].filter(Boolean).join(' · ')))),
+            ...cfSummary(m), m.status === 'deceased' ? 'Deceased' : gone ? 'Removed' + (m.removed_reason ? ': ' + m.removed_reason : '') : hist ? (REASON[r.reason] || 'Historical') : null].filter(Boolean).join(' · ')),
+          ...spouseLines(m).map(x => h('div', { class: 'spl ' + x.cls }, '💍 ' + (x.st === 'married' ? (m.gender === 'male' ? 'Husband of' : 'Wife of') : x.st === 'widowed' ? (m.gender === 'male' ? 'Widower of' : 'Widow of') : (ST[x.st] || x.st)) + ' ', h('b', {}, x.nm))),
+          m.parent_member && names[m.parent_member] ? h('div', { class: 'spl' }, '👶 Child of ', h('b', {}, names[m.parent_member])) : null,
+          bfam[m.id] ? h('div', { class: 'spl' }, '🏠 Born in ', h('a', { href: '#family/' + bfam[m.id].family_id }, bfam[m.id].family_code || 'family'), bfam[m.id].head_name ? ' (' + bfam[m.id].head_name + ')' : '') : null)),
         (adm || medit) && !fam.removed_at ? h('div', { class: 'mem-btns' },
           !offline ? h('a', { class: 'btn alt sm', href: '#idcard/' + r.members.id }, '🪪 ID Card') : null,
           medit ? h('button', { class: 'btn alt sm', onclick: () => editMember(r) }, direct ? '✏️ Edit' : '✏️ Request edit') : null,
@@ -290,6 +316,12 @@ export async function render(main, id) {
           gone && isSuper ? h('button', { class: 'btn sm bad', onclick: () => purgeMem(m) }, 'Delete permanently') : null) : null,
         mat[m.id] && mat[m.id].eligible && !gone && live(r) && !fam.removed_at ? h('label', { class: 'chk mat-chk', style: 'display:flex;gap:8px;align-items:center;margin:8px 0 0' }, h('input', { type: 'checkbox', checked: !!mat[m.id].profile_id, onchange: async e => matTick(e.target, m, mat[m.id]) }), '💍 Actively looking for bride / groom · रिश्ता खोज रहे हैं', mat[m.id].profile_id ? h('span', { class: 'pill ' + (mat[m.id].status === 'approved' ? 'approved' : 'pending') }, mat[m.id].status === 'approved' ? 'Listed' : 'Waiting approval') : null) : null,
         menu(r)); }),
+    marriedOut.length ? h('div', {}, h('h3', {}, 'Daughters married out · विवाहित बेटियाँ'), h('div', { class: 'card list' }, marriedOut.map(x => h('div', { class: 'item' },
+      h('span', {}, h('b', {}, x.member_name), ' — ', ({ married: 'wife of ', separated: 'separated from ', divorced: 'divorced from ' }[x.marriage_status] || 'wife of '), h('b', {}, x.husband_name || '—')),
+      h('a', { class: 'btn alt sm', href: '#family/' + x.new_family_id }, 'View family ' + (x.new_family_code || '') + ' →'))))) : null,
+    (ancestors.length || canEdit) ? h('div', {}, h('h3', {}, 'Earlier generations · पिछली पीढ़ी'), h('div', { class: 'card list' }, ancestors.length ? ancestors.map(a => h('div', { class: 'item' }, h('span', {}, h('b', {}, a.name), ' · ', a.relation),
+      (canEdit || ownOpen) ? h('span', {}, h('button', { class: 'btn alt sm', onclick: () => ancForm(a) }, 'Edit'), ' ', h('button', { class: 'btn alt sm bad', onclick: () => delAnc(a) }, '✕')) : null)) : [h('p', { class: 'muted' }, 'No earlier generations added.')],
+      (canEdit || ownOpen) ? h('button', { class: 'btn alt sm', onclick: () => ancForm() }, '+ Add grandfather / earlier generation') : null)) : null,
     hs.data && hs.data.length ? h('div', {}, h('h3', {}, 'History · इतिहास'), h('div', { class: 'card list' }, hs.data.map(x => h('div', { class: 'item' }, h('span', {}, say(x)), h('span', { class: 'muted' }, x.event_date || ''))))) : null,
     canRemoveFam ? h('div', { class: 'danger-zone noprint' }, h('p', { class: 'muted s' }, 'Danger zone — only for a wrong or test entry. You will be asked to confirm.'), h('button', { class: 'btn bad', onclick: removeFam }, 'Remove family (wrong / test entry)')) : null].filter(Boolean));
 }
