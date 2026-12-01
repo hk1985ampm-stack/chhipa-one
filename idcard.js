@@ -3,6 +3,7 @@
 import { sb, h, ageText } from './core.js';
 import { REL_LABELS } from './options.js';
 import { brand, logoUrl } from './brand.js';
+import { allIndiaLogoData } from './banner.js';
 import { photoUrl } from './photo.js';
 import { loadPdfLibs, qrPng } from './pdf.js';
 import { THEMES, getCfg } from './letterhead.js';
@@ -24,9 +25,10 @@ export function cardShell(p, split) {
   R(0, 0, CW, CH, { fill: th.cr });
   R(0, 0, CW, 15, { fill: th.dg }); R(0, 15, CW, .8, { fill: th.go });
   R(0, 15.8, 2.2, CH - 15.8, { fill: th.go });
-  const cx = p.logo ? 58 : CW / 2;
+  const cx = p.logo2 && p.logo ? 50 : p.logo ? 58 : CW / 2;
+  if (p.logo2) { S.push({ k: 'c', x: 89.8, y: 7.5, r: 6.3, fill: th.go }); S.push({ k: 'c', x: 89.8, y: 7.5, r: 5.7, fill: [255, 255, 255] }); S.push({ k: 'i', x: 85, y: 2.7, w: 9.6, h: 9.6, src: p.logo2 }); }
   if (p.logo) { S.push({ k: 'c', x: 10.2, y: 7.5, r: 6.3, fill: th.go }); S.push({ k: 'c', x: 10.2, y: 7.5, r: 5.7, fill: [255, 255, 255] }); S.push({ k: 'i', x: 5.4, y: 2.7, w: 9.6, h: 9.6, src: p.logo }); }
-  const org = split(B.header_line1 || B.name || 'CHHIPA JAMAT BARAR WELFARE SOCIETY', 7.4, true, p.logo ? 78 : 90).slice(0, 2);
+  const org = split(B.header_line1 || B.name || 'CHHIPA JAMAT BARAR WELFARE SOCIETY', 7.4, true, p.logo2 && p.logo ? 62 : p.logo ? 78 : 90).slice(0, 2);
   org.forEach((ln, i) => T(cx, (org.length > 1 ? 5.4 : 6.6) + i * 3.4, ln, { size: 7.4, bold: true, color: [255, 255, 255], align: 'center' }));
   T(cx, 12.6, p.title, { size: 5.4, bold: true, color: mix(th.go, [255, 255, 255], .55), align: 'center' });
   R(5.2, 18.6, 24.6, 30.4, { fill: [255, 255, 255], stroke: th.go, lw: .5, round: 1 });
@@ -50,12 +52,13 @@ export const nameBlock = (T, R, split, th, name) => { const one1 = split(name, 8
   nl.forEach((ln, i) => T(34, 21.6 + i * 3.8, ln, { size: two ? 7.6 : 8.8, bold: true, color: th.dg })); const ny = 21.6 + (nl.length - 1) * 3.8; R(34, ny + 1.6, 44, .35, { fill: th.go }); return ny; };
 
 export function idSpec(p, split) {
-  const sh = cardShell({ logo: p.logo, photo: p.photo, initials: p.initials, title: 'MEMBER IDENTITY CARD', code: p.mcode, footer: (p.city ? p.city + '  ·  ' : '') + 'Valid while membership is active' }, split), { S, T, R, th } = sh;
+  const sh = cardShell({ logo: p.logo, logo2: p.logo2, photo: p.photo, initials: p.initials, title: 'MEMBER IDENTITY CARD', code: p.mcode, footer: (p.city ? p.city + '  ·  ' : '') + 'Valid while membership is active' }, split), { S, T, R, th } = sh;
   const ny = nameBlock(T, R, split, th, p.name);
   const rl = p.relToHead === 'Head of Family' ? 'Head of Family' : p.relToHead ? p.relToHead + ' of Head' : p.rel;
   const y = detailRows(T, split, [['FAMILY ID', p.fcode], ['RELATION', rl], ['HEAD', p.headName], ['SEX · AGE', [p.gender, p.age].filter(Boolean).join(' · ')], ['BLOOD', p.blood], ['MOBILE', p.mobile]], 34, ny + 6.4, 3.6, 52, yy => yy < 38 ? 26 : 43, th);
   if (p.address) { T(34, y, 'ADDRESS', { size: 4.7, bold: true, color: th.dg }); split(p.address, 5.9, true, 43).slice(0, 3).forEach((t, i) => T(52, y + i * 2.7, t, { size: 5.9, bold: true })); }
   qrBlock(S, T, R, th, p.qr);
+  S.details = p.details; S.logo2 = p.logo2;
   return S;
 }
 
@@ -94,11 +97,14 @@ export async function communityLogo(cid) {
   return _lg[key] = out;
 }
 export const addrLine = f => { if (!f) return ''; const l = f.locations || {}, parts = [f.address, f.taluka && f.taluka !== l.city ? f.taluka : '', l.city, l.state].map(x => String(x || '').trim()).filter(Boolean); return parts.join(', ') + (f.pincode ? ' - ' + f.pincode : ''); };
+// every field printed on the full-page member card
+export const detailList = (m, fam, headName) => { const l = fam.locations || {}; return [['EDUCATION', m.education], ['OCCUPATION', m.occupation], ['MARITAL STATUS', m.marital_status], ['GOTRA', fam.gotra], ['TALUKA', fam.taluka], ['CITY', l.city], ['STATE', l.state], ['PINCODE', fam.pincode],
+  ['FAMILY TYPE', fam.family_type], ['HOUSE', fam.house_type], ['FAMILY HEAD', headName], ['BLOOD GROUP', m.blood_group]].filter(r => r[1]); };
 export async function cardParts(m, rel, fam, withPhoto = true, headName = '') {
-  let logo = null, photo = null; logo = await communityLogo(fam.locations && fam.locations.community_id);
+  let logo = null, photo = null; logo = await communityLogo(fam.locations && fam.locations.community_id); const logo2 = await allIndiaLogoData();
   if (withPhoto && m.photo_path) { try { const u = await photoUrl(m.photo_path); if (u) photo = await dataUrl(u); } catch {} }
   if (withPhoto && !photo && m.photo_pending) photo = m.photo_pending;   // photo sent with the self-registration form, not yet saved
-  return { logo, photo, qr: qrPng('CJBWS|MEMBER|' + (m.member_code || '') + '|ID:' + (fam.family_code || '')), initials: m.full_name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase(), name: m.full_name, mcode: m.member_code, fcode: fam.family_code,
+  return { logo, logo2, details: detailList(m, fam, headName), photo, qr: qrPng('CJBWS|MEMBER|' + (m.member_code || '') + '|ID:' + (fam.family_code || '')), initials: m.full_name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase(), name: m.full_name, mcode: m.member_code, fcode: fam.family_code,
     rel: REL_LABELS[rel] || rel, relToHead: rel === 'head' ? 'Head of Family' : (REL_LABELS[rel] || rel), headName: headName || (rel === 'head' ? m.full_name : ''), gender: m.gender ? m.gender[0].toUpperCase() + m.gender.slice(1) : '', age: m.dob || m.birth_year_est ? ageText(m).replace('~', '') : '', city: fam.locations && fam.locations.city, address: addrLine(fam), mobile: mobOf(m), blood: m.blood_group || '' };
 }
 export async function measurer() { await loadPdfLibs(); const doc = new window.jspdf.jsPDF({ unit: 'mm', format: [CW, CH], orientation: 'landscape' }); return { doc, split: (t, size, bold, w) => { doc.setFont('helvetica', bold ? 'bold' : 'normal'); doc.setFontSize(size); return doc.splitTextToSize(t, w); },
@@ -123,7 +129,7 @@ export async function renderClassic(main, id) {
 // Framed print format: society header, State/Location admin details, the ID card, footer
 export async function render(main, id) {
   main.append(h('p', { class: 'muted ld', style: 'text-align:center;padding:40px 10px' }, 'Preparing the card…'));
-  const { data, error } = await sb.from('members').select('id,member_code,full_name,photo_path,photo_pending,status,gender,dob,birth_year_est,blood_group, member_contacts(mobile), family_memberships(relation,is_active, families(id,family_code,location_id,address,taluka,pincode,locations(city,state,community_id)))').eq('id', id).maybeSingle();
+  const { data, error } = await sb.from('members').select('id,member_code,full_name,photo_path,photo_pending,status,gender,dob,birth_year_est,blood_group,education,occupation,marital_status, member_contacts(mobile), family_memberships(relation,is_active, families(id,family_code,location_id,address,taluka,pincode,gotra,family_type,house_type,locations(city,state,community_id)))').eq('id', id).maybeSingle();
   if (error) throw error; if (!data) return main.append(h('p', { class: 'err' }, 'Member not found, or you do not have access.'));
   const fm = (data.family_memberships || []).find(x => x.is_active && x.families) || (data.family_memberships || [])[0]; if (!fm) return main.append(h('p', { class: 'err' }, 'This member is not in a family yet.'));
   const hq = await sb.from('family_memberships').select('members(full_name)').eq('family_id', fm.families.id).eq('relation', 'head').eq('is_active', true).maybeSingle(), headName = (hq.data && hq.data.members && hq.data.members.full_name) || '';

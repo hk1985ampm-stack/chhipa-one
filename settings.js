@@ -2,6 +2,7 @@
 // Order of priority: this person's own choice (saved on the device) > society default set by the Super Admin > built-in default.
 import { sb } from './core.js';
 export const THEMES = {
+  navygold: { n: 'Navy & Gold', nvg: true, acc: '#0b2459', accL: '#2f4f9a', gold: '#d4a63a', bg: '#f1f4fa', card: '#ffffff', tint: '#e8eefb', bd: '#d9e1f2', tx: '#10193a', mu: '#5c678a', hero: '#0b2459', onacc: '#ffffff' },
   porcelain: { n: 'Porcelain Ink', acc: '#1f2430', accL: '#596074', gold: '#b8975a', bg: '#f5f6f8', card: '#ffffff', tint: '#eef0f4', bd: '#e2e5ec', tx: '#1b1f29', mu: '#6b7280', hero: '#1f2430', onacc: '#ffffff' },
   emerald: { n: 'Emerald Noir', acc: '#0f4d40', accL: '#3f7f70', gold: '#b8975a', bg: '#f4f7f6', card: '#ffffff', tint: '#e8f0ed', bd: '#dce7e3', tx: '#17231f', mu: '#64746f', hero: '#0f4d40', onacc: '#ffffff' },
   sapphire: { n: 'Sapphire Ice', acc: '#233a7a', accL: '#5a74bd', gold: '#b8975a', bg: '#f5f7fb', card: '#ffffff', tint: '#e9eef8', bd: '#dde4f0', tx: '#171d30', mu: '#677089', hero: '#233a7a', onacc: '#ffffff' },
@@ -19,7 +20,7 @@ export const FONTS = {
 };
 export const BSTYLES = { d3: '3D (raised)', glass: 'Glass', flat: 'Flat', outline: 'Outline' };
 export const BANIMS = { lift: 'Lift on hover', shine: 'Shine sweep', pulse: 'Soft pulse', bounce: 'Bounce', none: 'None' };
-export const DEFAULTS = { theme: 'porcelain', font: 'futura', size: 16, bstyle: 'd3', banim: 'lift', cards: 'soft', motion: 'on' };
+export const DEFAULTS = { theme: 'navygold', font: 'futura', size: 16, bstyle: 'd3', banim: 'lift', cards: 'soft', motion: 'on' };
 const KEY = 'chhipa_ui', DKEY = 'chhipa_ui_def';
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch { return null; } };
 export const hasOwn = () => !!read(KEY);
@@ -33,11 +34,11 @@ export async function syncSocietyLook() {
 }
 export const saveSocietyLook = async s => sb.rpc('app_setting_set', { p_key: 'look', p_value: s ? { theme: s.theme, font: s.font, size: s.size, bstyle: s.bstyle, banim: s.banim, cards: s.cards, motion: s.motion } : {} }).then(r => { if (!r.error) { try { localStorage.setItem(DKEY, JSON.stringify(s || {})); } catch {} } return r; });
 export function applySettings(s = getSettings()) {
-  const t = THEMES[s.theme] || THEMES.porcelain, r = document.documentElement, set = (k, v) => r.style.setProperty(k, v);
+  const t = THEMES[s.theme] || THEMES.navygold, r = document.documentElement, set = (k, v) => r.style.setProperty(k, v);
   set('--c2', t.acc); set('--c1', t.accL); set('--c1m', t.acc); set('--c3', t.gold); set('--gold', t.gold); set('--g', t.acc); set('--c2d', t.dark ? '#000000' : 'rgba(0,0,0,.45)'); set('--c1l', t.tint);
   set('--g2', t.tint); set('--bg', t.bg); set('--card', t.card); set('--tx', t.tx); set('--mu', t.mu); set('--bd', t.bd); set('--hero', t.hero); set('--onacc', t.onacc);
   const f = FONTS[s.font] || FONTS.futura; set('--font', f[1]); set('--hfont', f[2]); set('--fs', (s.size || 16) + 'px');
-  r.classList.toggle('dark', !!t.dark);
+  r.classList.toggle('dark', !!t.dark); r.classList.toggle('nvg', !!t.nvg);
   ['bs-d3', 'bs-glass', 'bs-flat', 'bs-outline'].forEach(c => r.classList.remove(c)); r.classList.add('bs-' + (s.bstyle || 'd3'));
   ['ba-lift', 'ba-shine', 'ba-pulse', 'ba-bounce', 'ba-none'].forEach(c => r.classList.remove(c)); r.classList.add('ba-' + (s.banim || 'lift'));
   r.classList.toggle('cards-sharp', s.cards === 'sharp'); r.classList.toggle('no-motion', s.motion === 'off');

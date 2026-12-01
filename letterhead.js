@@ -3,6 +3,7 @@ import { brand, logoUrl } from './brand.js';
 
 // dg = deep colour, lt = bright colour (gradient end), go = accent, cr = paper tint, soft = table zebra
 export const THEMES = {
+  navy: { name: 'Navy & Gold', dg: [11, 36, 89], lt: [47, 79, 154], go: [212, 166, 58], cr: [247, 249, 255], soft: [232, 238, 251] },
   emerald: { name: 'Emerald & Gold', dg: [6, 78, 59], lt: [16, 185, 129], go: [234, 179, 8], cr: [255, 252, 240], soft: [232, 250, 241] },
   royal: { name: 'Royal Blue', dg: [30, 41, 120], lt: [59, 130, 246], go: [245, 158, 11], cr: [247, 250, 255], soft: [232, 241, 255] },
   maroon: { name: 'Maroon & Rose', dg: [127, 29, 29], lt: [236, 72, 100], go: [234, 179, 8], cr: [255, 249, 246], soft: [255, 236, 238] },
@@ -10,7 +11,7 @@ export const THEMES = {
   violet: { name: 'Violet & Pink', dg: [76, 29, 149], lt: [168, 85, 247], go: [244, 114, 182], cr: [252, 248, 255], soft: [245, 236, 255] },
   teal: { name: 'Teal & Sun', dg: [19, 78, 94], lt: [6, 182, 212], go: [250, 204, 21], cr: [244, 253, 255], soft: [224, 247, 250] }
 };
-const DEF = { theme: 'emerald', logo: true, addr: true, phone: true, reg: true, tag: true, footer: '', sign_name: '', sign_title: 'Secretary' };
+const DEF = { theme: 'navy', logo: true, addr: true, phone: true, reg: true, tag: true, footer: '', sign_name: '', sign_title: 'Secretary' };
 export const getCfg = () => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('chhipa_doc_cfg') || '{}') }; } catch { return { ...DEF }; } };
 export const saveCfg = c => { try { localStorage.setItem('chhipa_doc_cfg', JSON.stringify(c)); } catch {} };
 const dataUrl = async u => { const r = await fetch(u); const b = await r.blob(); return new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); };

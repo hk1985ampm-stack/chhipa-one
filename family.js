@@ -1,3 +1,4 @@
+import { bannerStrip, communityOf } from './banner.js';
 import { sb, h, hi, toast, friendly, pill, age, isApprover, field, ageText, state } from './core.js';
 import { REL_LABELS } from './options.js';
 import { memberForm, selectOther } from './memberform.js';
@@ -261,6 +262,7 @@ export async function render(main, id) {
 
   main.append(...[
     offline ? h('div', { class: 'card offl' }, '📴 Offline · showing the copy saved on this phone (read only)') : null,
+    bannerStrip(await communityOf(fam.locations.community_id), { sub: [fam.locations.city, fam.locations.state].filter(Boolean).join(', ') }),
     heroCard(),
     infoGrid(),
     canEdit ? h('div', { class: 'card actions-card' }, h('button', { class: 'btn alt', onclick: editFam }, 'Edit details'), h('button', { class: 'btn', onclick: addMember }, '+ Add member'), h('button', { class: 'btn alt', onclick: headForm }, 'Change head')) : null,

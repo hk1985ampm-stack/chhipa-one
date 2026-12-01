@@ -13,12 +13,14 @@ export function scaleSpec(S, k, ox, oy) {
 }
 
 // A4 portrait page: header, office bearers, card (scaled), note, footer
-export function framedPage(cardS, { L, officers, title, m, k = 1.86, cw = CW, ch = CH, note }) {
+export function framedPage(cardS, { L, officers, title, m, k, cw = CW, ch = CH, note }) {
+  const dets = cardS.details || [], img2 = cardS.logo2; k = k || (dets.length ? 1.7 : 1.86);
   const W = 210, H = 297, th = L.th, S = [], R = (x, y, w, h2, o = {}) => S.push({ k: 'r', x, y, w, h: h2, ...o }), T = (x, y, s, o = {}) => S.push({ k: 't', x, y, s: String(s), size: o.size || 8, bold: !!o.bold, italic: !!o.italic, color: o.color || [20, 20, 20], align: o.align || 'left' });
   R(0, 0, W, H, { fill: th.cr });
   R(0, 0, W, 32, { fill: th.dg });
   R(0, 32, W, 1.4, { fill: th.go }); R(0, 33.4, W, .7, { fill: th.lt });
-  const cx = L.img ? 122 : W / 2, cwid = L.img ? 156 : 190;
+  const cx = L.img && img2 ? 105 : L.img ? 122 : W / 2, cwid = L.img && img2 ? 150 : L.img ? 156 : 190;
+  if (img2) { S.push({ k: 'c', x: 192, y: 16, r: 10.4, fill: th.go }); S.push({ k: 'c', x: 192, y: 16, r: 9.4, fill: [255, 255, 255] }); S.push({ k: 'i', x: 184.2, y: 8.2, w: 15.6, h: 15.6, src: img2 }); }
   if (L.img) { S.push({ k: 'c', x: 18, y: 16, r: 10.4, fill: th.go }); S.push({ k: 'c', x: 18, y: 16, r: 9.4, fill: [255, 255, 255] }); S.push({ k: 'i', x: 10.2, y: 8.2, w: 15.6, h: 15.6, src: L.img }); }
   T(cx - (L.img ? 0 : 0), 13.2, m.fit(L.name, 16, true, cwid), { size: 16, bold: true, color: [255, 255, 255], align: 'center' });
   if (L.tag) T(cx, 19.8, m.fit(L.tag, 9, false, cwid), { size: 9, color: [255, 245, 200], align: 'center' });
@@ -38,7 +40,10 @@ export function framedPage(cardS, { L, officers, title, m, k = 1.86, cw = CW, ch
   const ox = (W - cw * k) / 2, cy = py + 17;
   R(ox + 1.6, cy + 1.6, cw * k, ch * k, { fill: [215, 210, 195] });
   S.push(...scaleSpec(cardS, k, ox, cy));
-  const ny = cy + ch * k + 10; if (note) note.forEach((ln, i) => T(W / 2, ny + i * 5, ln, { size: 8.4, color: [80, 80, 80], align: 'center' }));
+  let ny = cy + ch * k + 8;
+  if (dets.length) { R(10, ny - 3, W - 20, .4, { fill: th.go }); dets.forEach(([lab, val], i) => { const x = 14 + (i % 3) * 62, y = ny + 4 + Math.floor(i / 3) * 11; T(x, y, lab, { size: 6.4, bold: true, color: th.dg }); T(x, y + 4.6, m.fit(String(val), 9.4, true, 58), { size: 9.4, bold: true }); });
+    ny += 8 + Math.ceil(dets.length / 3) * 11; R(10, ny - 3, W - 20, .4, { fill: th.go }); ny += 3; }
+  if (note) note.forEach((ln, i) => T(W / 2, ny + i * 5, ln, { size: 8.4, color: [80, 80, 80], align: 'center' }));
   // footer
   R(0, H - 12, W, 12, { fill: th.dg });
   R(0, H - 12, W, .8, { fill: th.go });

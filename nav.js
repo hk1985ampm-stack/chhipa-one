@@ -10,7 +10,7 @@ export function menuFor(p) {
     ['welfare', '💚', 'Welfare', 'कल्याण', [isStateOrSuper() && ['#donations', 'Annual Donation'], ['#zakat', 'Zakat Calculator']]],
     ['community', '🤝', 'Community', 'समुदाय', [['#announce', 'Announcements'], ['#cevents', 'Events'], ['#meetings', 'Meetings'], ['#sevaks', 'Sevaks']]],
     ['matrimony', '💍', 'Matrimony', 'वैवाहिक', [['#matrimony', 'Browse Profiles'], !ro && ['#matrimony/add', 'List a Member'], appr && ['#matrimony/manage', 'Manage & Approve'], appr && ['#matrimony/rishta', 'Rishta Centre'], appr && ['#matrimony/import', 'Import Old Data']]],
-    ['settings', '⚙️', 'App Settings', 'ऐप सेटिंग', [['#appsettings', 'Theme, Font & Buttons'], ['#profile', 'My Profile & Photo']]],
+    ['settings', '⚙️', 'App Settings', 'ऐप सेटिंग', [['#appsettings', 'Theme, Font & Buttons'], sup && ['#banners', 'Banners & Logos'], ['#profile', 'My Profile & Photo']]],
   ].filter(Boolean);
   return M.map(m => [...m.slice(0, 4), m[4].filter(Boolean)]);
 }

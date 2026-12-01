@@ -1,3 +1,4 @@
+import { loadBanner } from './banner.js';
 import { initOutbox, onOutbox, outbox, flush, kvGet, kvSet, isNetErr, cached } from './offline.js';
 import { CONFIG } from './config.js';
 import { lang, LANGS, setLang, nextLang, applyLang } from './i18n.js';
@@ -44,6 +45,7 @@ const ROUTES = {
   myteam: () => import('./myteam.js'),
   profile: () => import('./profile.js'),
   appsettings: () => import('./appsettings.js'),
+  banners: () => import('./banner.js'),
   dashboard: () => import('./dashboard.js'),
   inbox: () => import('./inbox.js'),
   matrimony: () => import('./matrimony.js')
@@ -127,7 +129,7 @@ async function boot(session) {
   if (error || !data) return blockedView('Could not load your account. Please check your internet and try again.');
   if (data.status !== 'active') return blockedView('Your account is ' + data.status + '. Please contact the Super Admin.');
   if (data.must_change_pw) return (await import('./auth.js')).showChangePassword(root, () => boot(session));
-  state.profile = data; armIdle(); watchSelf(session.user.id, data); await loadOptions(); loadCustomFields(); loadBrand().then(() => { if (!location.hash || location.hash === '#') render(); }); render(); initOutbox(); prefetch();
+  state.profile = data; armIdle(); watchSelf(session.user.id, data); await loadOptions(); loadCustomFields(); loadBanner(); loadBrand().then(() => { if (!location.hash || location.hash === '#') render(); }); render(); initOutbox(); prefetch();
 }
 
 // Switching browser tabs makes Supabase re-announce the same session. Only react when the user really changes
