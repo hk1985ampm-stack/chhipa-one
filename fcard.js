@@ -35,14 +35,16 @@ export async function duesFor(fam) {
 export async function relData(fam, rows) {
   const out = { sp: {}, par: {}, anc: [], out: [] }, ids = rows.map(r => r.members.id), nm = Object.fromEntries(rows.map(r => [r.members.id, r.members.full_name]));
   try {
-    const [mm, ex, an, mo] = await Promise.all([ids.length ? sb.from('marriages').select('member1_id,member2_id,status,record_state').eq('record_state', 'approved').or(`member1_id.in.(${ids}),member2_id.in.(${ids})`) : { data: [] },
+    const [mm, ex, an, mo, oc] = await Promise.all([ids.length ? sb.from('marriages').select('member1_id,member2_id,status,record_state').eq('record_state', 'approved').or(`member1_id.in.(${ids}),member2_id.in.(${ids})`) : { data: [] },
       ids.length ? sb.from('members').select('id,spouse_name,parent_member,marital_status').in('id', ids) : { data: [] },
-      sb.from('family_ancestors').select('name,relation,level').eq('family_id', fam.id).order('level').order('created_at'), sb.rpc('family_married_out', { p_family: fam.id })]);
+      sb.from('family_ancestors').select('name,relation,level').eq('family_id', fam.id).order('level').order('created_at'), sb.rpc('family_married_out', { p_family: fam.id }), sb.rpc('family_origin_chain', { p_family: fam.id })]);
     const x = Object.fromEntries((ex.data || []).map(e => [e.id, e])), need = [...new Set([...(mm.data || []).flatMap(e => [e.member1_id, e.member2_id]), ...(ex.data || []).map(e => e.parent_member).filter(Boolean)].filter(i => !nm[i]))];
     if (need.length) { const { data } = await sb.from('members').select('id,full_name').in('id', need); (data || []).forEach(e => (nm[e.id] = e.full_name)); }
     (mm.data || []).forEach(e => { [[e.member1_id, e.member2_id], [e.member2_id, e.member1_id]].forEach(([a, b]) => { if (ids.includes(a)) (out.sp[a] = out.sp[a] || []).push({ st: e.status, name: nm[b] || 'spouse', oid: b }); }); });
     ids.forEach(i => { const e = x[i]; if (!e) return; if (!out.sp[i] && e.spouse_name) out.sp[i] = [{ st: e.marital_status === 'Divorced' ? 'divorced' : e.marital_status === 'Separated' ? 'separated' : 'married', name: e.spouse_name, oid: null }]; if (e.parent_member && nm[e.parent_member]) out.par[i] = { id: e.parent_member, name: nm[e.parent_member] }; });
     out.anc = an.data || []; out.out = mo.data || [];
+    const T = (x, hn) => ({ head: 'head' + (x.family_code ? ' · ' + x.family_code : ''), spouse: (x.gender === 'female' ? 'wife of ' : 'husband of ') + hn, son: 'son of ' + hn, daughter: 'daughter of ' + hn, father: 'father of ' + hn, mother: 'mother of ' + hn, brother: 'brother of ' + hn, sister: 'sister of ' + hn, 'daughter-in-law': 'daughter-in-law of ' + hn, 'son-in-law': 'son-in-law of ' + hn }[x.relation] || x.relation);
+    (oc.data || []).forEach(x => out.anc.push({ name: x.member_name + (x.status === 'deceased' ? ' (late)' : ''), relation: T(x, x.head_name || 'head'), level: x.lvl }));
   } catch {}
   return out;
 }
@@ -152,13 +154,13 @@ function tree(rows, fam, P, m, ageOf, k) {
   gens[2] = place.concat(left);
   gens[3].sort((a, b) => { const ia = gens[2].findIndex(p => rel.par[a.members.id] && p.members.id === rel.par[a.members.id].id), ib = gens[2].findIndex(p => rel.par[b.members.id] && p.members.id === rel.par[b.members.id].id); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
   const used = gens.map((g, i) => g.length ? i : -1).filter(i => i >= 0), top = 29, GAP = 10, pos = {};
-  const lv = [...new Set((rel.anc || []).map(a => a.level))].sort((a, b) => b - a), AH = 13, AG = 6, ancTotal = lv.length * (AH + AG);
+  const lv = (() => { const A = rel.anc || [], G = []; [...new Set(A.map(a => a.level))].sort((a, b) => b - a).forEach(l => { const li = A.filter(a => a.level === l); for (let i = 0; i < li.length; i += 6) G.push(li.slice(i, i + 6)); }); return G; })(), AH = 13, AG = 6, ancTotal = lv.length * (AH + AG);
   const perRow = 4, outRows = Math.min(2, Math.ceil((rel.out || []).length / perRow)), outH = outRows ? 7 + outRows * 9 : 0;
   const avail = H - 12 - top - 4 - ancTotal - outH, pitch = avail / used.length, ch = Math.min(46, pitch - 11), memTop = top + ancTotal;
   const ln = (x1, y1, x2, y2) => L(S, x1, y1, x2, y2, .5, GO);
   // earlier generations (name + relation only)
   const ancPos = [];
-  lv.forEach((l, li) => { const list = rel.anc.filter(a => a.level === l), n = list.length, cw = Math.min(52, (W - 16 - GAP * (n - 1)) / n), x0 = (W - (n * cw + (n - 1) * GAP)) / 2, y = top + li * (AH + AG) + 1;
+  lv.forEach((list, li) => { const n = list.length, cw = Math.min(52, (W - 16 - GAP * (n - 1)) / n), x0 = (W - (n * cw + (n - 1) * GAP)) / 2, y = top + li * (AH + AG) + 1;
     const row = list.map((a, i) => { const x = x0 + i * (cw + GAP); R(S, x, y, cw, AH, { fill: [250, 248, 238], stroke: GO, lw: .35, round: 1.5 }); T(S, x + cw / 2, y + 5.6, m.fit(a.name, 7.4, true, cw - 3), { size: 7.4, bold: true, align: 'center' }); T(S, x + cw / 2, y + 10.4, m.fit(a.relation, 6.2, false, cw - 3), { size: 6.2, color: GREY, align: 'center' }); return { cx: x + cw / 2, y }; });
     ancPos.push(row); });
   const hdrow = used.length ? 0 : -1;

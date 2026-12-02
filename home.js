@@ -6,7 +6,7 @@ import { SECTION_ORDER } from './nav.js';
 import { bannerStrip, communityOf, bn, VISION } from './banner.js';
 import { logoImg, brandName, brandSub, brand } from './brand.js';
 
-const APP_VERSION = 'v36 · Directories, Employment, Form Builder, staff QR verify, design-style looks';
+const APP_VERSION = 'v37 · Layout fixes, husband ID, ancestor family link';
 const tile = (href, en, hindi, soon, badge) =>
   h(soon ? 'div' : 'a', { class: 'tile' + (soon ? ' soon' : ''), href: soon ? null : href },
     h('span', { class: 'en' }, en), h('span', { class: 'hi' }, lang.v === 'ur' ? (UR[en] || hindi) : hindi), soon ? h('span', { class: 'tag' }, 'Coming in Phase ' + soon) : null, badge ? h('span', { class: 'badge' }, String(badge)) : null);

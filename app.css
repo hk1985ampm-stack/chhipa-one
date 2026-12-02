@@ -626,4 +626,11 @@ html.no-motion .em,html.no-motion .mi{animation:none!important}
 /* v36: welcome banner follows the design style's main colour */
 html[class*=ds-]:not(.ds-legacy):not(.vib) .bnr:not(.hasimg){background:var(--c2)}
 html.dark .bnr:not(.hasimg){background:linear-gradient(120deg,var(--c2),var(--c1))}
+/* v37: pop-up dialogs (interest, share) were unstyled on desktop and leaked into the page */
+@media(min-width:701px){body>.sheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);max-height:86vh;overflow:auto;z-index:60;background:var(--card,#fff);box-shadow:0 0 0 100vmax rgba(10,14,30,.5),0 20px 60px rgba(0,0,0,.35)}}
+
+/* v37: earlier-generation families (linked by Family ID): horizontal tag cards */
+.org{margin:0 0 14px}.org-h{margin-bottom:6px}.org-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.org-c{flex:0 0 auto;min-width:118px;max-width:160px;display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:12px;background:var(--card,#fff);border:1px solid var(--bd);text-align:center}
+.org-c b{font-size:14px}.org-c small{font-size:11.5px;color:var(--mu)}.org-c.me{border-color:var(--gold,#d4a63a);box-shadow:0 0 0 2px rgba(212,166,58,.35)}.org-c.gone{opacity:.75}.org-c .star{color:var(--gold,#b8860b);font-weight:700}
 /*MODERN-END*/

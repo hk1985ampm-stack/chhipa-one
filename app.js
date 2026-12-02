@@ -84,7 +84,7 @@ function blockedView(msg) {
 // ---- shell + router
 let renderId = 0;
 async function render() {
-  const my = ++renderId;
+  const my = ++renderId; document.querySelectorAll('body > .sheet').forEach(e => e.remove());
   const [route, arg] = location.hash.replace(/^#\/?/, '').split('/');
   const loader = ROUTES[route] || ROUTES[''];
   const mod = await loader();

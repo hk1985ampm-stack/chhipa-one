@@ -1,4 +1,4 @@
-import { h, digits, optList, age as calcAge } from './core.js';
+import { sb, h, digits, optList, age as calcAge } from './core.js';
 import { shrink, blobToDataUrl } from './photo.js';
 import { RELATIONS, GENDERS, MARITAL } from './options.js';
 
@@ -46,6 +46,17 @@ export function memberForm(init = {}, { fixedRelation = null, ctx = null } = {})
   const email = h('input', { type: 'email', value: v('email'), placeholder: 'Email' });
   const mto = h('select'); const mtoWrap = h('div', { hidden: true }, h('label', {}, 'Married to · पति/पत्नी'), mto);
   const spn = h('input', { value: v('spouse_name'), placeholder: 'If spouse is not listed in this family' });
+  let spM = init.spouse_member || '';
+  const sid = h('input', { value: init.spouse_code || '', placeholder: 'e.g. AMT-0001-02' }), sst = h('small', { class: 'muted' }, init.spouse_member ? '✔ linked to ' + (init.spouse_name || 'a registered member') : '');
+  const sfind = h('button', { type: 'button', class: 'btn alt sm', onclick: async () => {
+    if (!sid.value.trim()) { spM = ''; sst.textContent = ''; return; }
+    const { data } = await sb.rpc('member_lookup', { p_code: sid.value });
+    if (data && data.found) { spM = data.id; spn.value = data.name; sst.textContent = '✔ ' + data.name + ' · Family ' + data.family_code + ' · ' + data.city; sst.style.color = '#1b7f4b'; }
+    else { spM = ''; sst.textContent = '✖ No member with this ID — you can still type the name below'; sst.style.color = '#b3261e'; } } }, '🔍 Find');
+  sid.addEventListener('input', () => { spM = ''; sst.textContent = ''; });
+  const sidWrap = h('div', { hidden: true }, h('label', {}, 'Husband / wife Member ID (if registered in Chhipa One) · पति/पत्नी का आईडी'), h('div', { style: 'display:flex;gap:8px' }, sid, sfind), sst);
+  const syncSid = () => { const r = fixedRelation || rel.value; sidWrap.hidden = !(['Married', 'Separated', 'Divorced'].includes(mar.value) && mtoWrap.hidden && r && !['head', 'spouse'].includes(r)); };
+  mar.addEventListener('change', syncSid);
   const par = h('select'); const parWrap = h('div', { hidden: true }, h('label', {}, 'Child of · किसकी संतान'), par);
   syncAge();
   let photoData = init.photo || '';
@@ -82,10 +93,11 @@ export function memberForm(init = {}, { fixedRelation = null, ctx = null } = {})
       else if (ctx.head.gender === 'female') { set('mother', mother, ctx.head.name); if (ctx.spouse) set('father', father, ctx.spouse.name); }
     }
     if (ctx && ctx.head && (r === 'brother' || r === 'sister')) set('father', father, ctx.head.father_name);
-    drawMto(r);
+    drawMto(r); syncSid();
   };
   rel.addEventListener('change', autofill);
   if (init.relation) { drawMto(init.relation, init.spouse_of); if (!init.name) autofill(); }
+  syncSid();
 
   const el = h('div', {},
     photoRow, fld('Name · नाम *', name), h('div', { class: 'row' }, fld('Relation · संबंध *', rel), fld('Gender · लिंग *', gender)), mtoWrap,
@@ -94,11 +106,11 @@ export function memberForm(init = {}, { fixedRelation = null, ctx = null } = {})
     fld("Father's name · पिता का नाम", father),
     h('div', { class: 'row' }, fld('Education · शिक्षा', edu.el), fld('Occupation · व्यवसाय', occ.el)),
     h('div', { class: 'row' }, fld('Marital status · वैवाहिक स्थिति', mar), fld('Blood group · रक्त समूह', bg)),
-    parWrap, fld('Spouse name · पति/पत्नी का नाम', spn),
+    parWrap, sidWrap, fld('Husband / wife name · पति/पत्नी का नाम', spn),
     h('details', {}, h('summary', { class: 'muted' }, 'More details · और जानकारी'), fld("Mother's name", mother), fld('WhatsApp', wa), fld('Email', email)));
   const read = () => ({ photo: photoData, name: name.value.trim(), relation: fixedRelation || rel.value, gender: gender.value, dob: dob.value, age: dob.value ? '' : age.value, father_name: father.value.trim(),
     mobile: digits(mobile.value), education: edu.get(), occupation: occ.get(), marital_status: mar.value, blood_group: bg.value,
-    mother_name: mother.value.trim(), whatsapp: digits(wa.value), email: email.value.trim(), spouse_of: mtoWrap.hidden ? '' : mto.value, spouse_name: spn.value.trim(), parent_member: parWrap.hidden ? '' : par.value });
+    mother_name: mother.value.trim(), whatsapp: digits(wa.value), email: email.value.trim(), spouse_of: mtoWrap.hidden ? '' : mto.value, spouse_name: spn.value.trim(), spouse_member: sidWrap.hidden ? '' : spM, parent_member: parWrap.hidden ? '' : par.value });
   const validate = () => {
     const m = read();
     if (!m.name) return 'Please enter the name';

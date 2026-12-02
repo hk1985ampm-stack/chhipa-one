@@ -17,7 +17,7 @@ const REASON = { married: 'Married — moved to husband’s family', removed: 'R
 
 export async function render(main, id) {
   const q1 = () => sb.from('families').select('*, locations(code,city,state,community_id)').eq('id', id).maybeSingle();
-  const q2 = () => sb.from('family_memberships').select('id,relation,is_active,end_date,reason,created_at, members(id,member_code,full_name,father_name,gender,dob,birth_year_est,photo_path,status,education,occupation,marital_status,blood_group,photo_pending,record_state,mother_name,version,removed_at,removed_reason,extra,spouse_name,parent_member,birth_family_id, member_contacts(mobile,whatsapp,email))').eq('family_id', id);
+  const q2 = () => sb.from('family_memberships').select('id,relation,is_active,end_date,reason,created_at, members(id,member_code,full_name,father_name,gender,dob,birth_year_est,photo_path,status,education,occupation,marital_status,blood_group,photo_pending,record_state,mother_name,version,removed_at,removed_reason,extra,spouse_name,spouse_member,parent_member,birth_family_id, member_contacts(mobile,whatsapp,email))').eq('family_id', id);
   const q3 = () => sb.from('family_history').select('*').eq('family_id', id).order('created_at', { ascending: false });
   const [f, ms, hs] = await Promise.all([cached('fam_' + id, q1), cached('mem_' + id, q2), cached('his_' + id, q3)]);
   const offline = f.offline || ms.offline;
@@ -30,7 +30,8 @@ export async function render(main, id) {
   const by = new Map();
   for (const r of ms.data) { if (!r.members) continue; const c = by.get(r.members.id);
     if (!c || (r.is_active && !c.is_active) || (r.is_active === c.is_active && r.created_at > c.created_at)) by.set(r.members.id, r); }
-  const rows = [...by.values()].sort((a, b) => (b.relation === 'head') - (a.relation === 'head') || b.is_active - a.is_active || (a.created_at > b.created_at ? 1 : a.created_at < b.created_at ? -1 : (a.members.member_code || a.members.id) > (b.members.member_code || b.members.id) ? 1 : -1));
+  const rkey = r => r.members.removed_at ? 3 : r.members.status === 'deceased' ? 2 : !r.is_active ? 1 : 0;
+  const rows = [...by.values()].sort((a, b) => rkey(a) - rkey(b) || (b.relation === 'head') - (a.relation === 'head') || b.is_active - a.is_active || (a.created_at > b.created_at ? 1 : a.created_at < b.created_at ? -1 : (a.members.member_code || a.members.id) > (b.members.member_code || b.members.id) ? 1 : -1));
   const matTick = async (box, m, st) => {
     if (box.checked) {
       if (!confirm('List ' + m.full_name + ' for matrimony?\n\nThe member and the family must agree. Only first name, age, education, occupation and city are shown — mobile and address stay hidden.')) { box.checked = false; return; }
@@ -55,14 +56,17 @@ export async function render(main, id) {
   if (others.length) { const { data } = await sb.from('members').select('id,full_name').in('id', others); (data || []).forEach(x => (names[x.id] = x.full_name)); }
   const parIds = [...new Set(rows.map(r => r.members.parent_member).filter(x => x && !names[x]))];
   if (parIds.length) { const { data } = await sb.from('members').select('id,full_name').in('id', parIds); (data || []).forEach(x => (names[x.id] = x.full_name)); }
-  const [mo, anc] = await Promise.all([sb.rpc('family_married_out', { p_family: id }), sb.from('family_ancestors').select('id,name,relation,level').eq('family_id', id).order('level').order('created_at')]);
-  const marriedOut = mo.data || [], ancestors = anc.data || [];
+  const spIds = [...new Set(rows.map(r => r.members.spouse_member).filter(Boolean))];
+  const [mo, anc, chn, sbr] = await Promise.all([sb.rpc('family_married_out', { p_family: id }), sb.from('family_ancestors').select('id,name,relation,level').eq('family_id', id).order('level').order('created_at'), sb.rpc('family_origin_chain', { p_family: id }),
+    spIds.length ? sb.rpc('member_brief', { p_ids: spIds }) : { data: [] }]);
+  const marriedOut = mo.data || [], ancestors = anc.data || [], chain = chn.data || [], brief = Object.fromEntries((sbr.data || []).map(x => [x.id, x]));
   const bfam = {};
   await Promise.all(rows.filter(r => live(r) && ['daughter-in-law', 'spouse'].includes(r.relation) && r.members.birth_family_id && r.members.birth_family_id !== id).map(async r => { const { data } = await sb.rpc('member_birth_family', { p_member: r.members.id }); if (data && data[0]) bfam[r.members.id] = data[0]; }));
   const ST = { married: 'Wife/Husband of', separated: 'Separated from', divorced: 'Divorced from', widowed: 'Widow/er of' };
   const spouseLines = m => {
     const L = marriages.filter(x => x.record_state === 'approved' && [x.member1_id, x.member2_id].includes(m.id)).sort((a, b) => (a.status === 'married' ? -1 : 1) - (b.status === 'married' ? -1 : 1))
       .map(x => { const o = x.member1_id === m.id ? x.member2_id : x.member1_id; return { st: x.status, nm: names[o] || 'spouse', cls: x.status === 'married' ? 'ok' : 'warn' }; });
+    if (!L.length && m.spouse_member && brief[m.spouse_member]) { const b = brief[m.spouse_member]; L.push({ st: m.marital_status === 'Divorced' ? 'divorced' : m.marital_status === 'Separated' ? 'separated' : 'married', nm: b.full_name, code: b.member_code, fid: b.family_id, cls: '' }); }
     if (!L.length && m.spouse_name) L.push({ st: m.marital_status === 'Divorced' ? 'divorced' : m.marital_status === 'Separated' ? 'separated' : 'married', nm: m.spouse_name, cls: '' });
     return L;
   };
@@ -251,11 +255,25 @@ export async function render(main, id) {
         const { error } = await sb.rpc('family_ancestor_save', { p_family: id, p_name: nm.value, p_relation: rl.value, p_level: +lv.value, p_id: a ? a.id : null });
         error ? (b.disabled = false, toast(friendly(error))) : (toast('Saved'), reload()); })));
   }
+  function originForm() {
+    const cd = h('input', { placeholder: 'Family ID of your father / grandfather\'s family, e.g. AMT-005', value: chain.length ? chain[0].family_code : '' });
+    card('Link to ancestors\' family · पूर्वजों का परिवार', field('Family ID · परिवार आईडी', cd),
+      h('p', { class: 'muted' }, 'Use the Family ID of the family where the head\'s father (or grandfather) is the head or a member. That family\'s head and members then appear above this family in the Family Tree, with tags like Father of / Wife of / Son of. If their family is not in Chhipa One yet, add it first, or use “Add earlier generation” below.'),
+      bar(chain.length ? h('button', { class: 'btn alt bad', onclick: () => confirm('Remove this link?') && run(sb.rpc('family_link_origin', { p_family: id, p_code: '' }), 'Link removed') }, 'Remove link') : null,
+        sub('Link', async b => { if (!cd.value.trim()) return toast('Enter a Family ID'); b.disabled = true; const { error } = await sb.rpc('family_link_origin', { p_family: id, p_code: cd.value }); error ? (b.disabled = false, toast(friendly(error))) : (toast('Linked'), reload()); })));
+  }
+  const originTag = (x, hn) => ({ head: 'Head of family', spouse: x.gender === 'female' ? 'Wife of ' + hn : 'Husband of ' + hn, son: 'Son of ' + hn, daughter: 'Daughter of ' + hn, father: 'Father of ' + hn, mother: 'Mother of ' + hn, brother: 'Brother of ' + hn, sister: 'Sister of ' + hn,
+    'daughter-in-law': 'Daughter-in-law of ' + hn, 'son-in-law': 'Son-in-law of ' + hn, grandson: 'Grandson of ' + hn, granddaughter: 'Granddaughter of ' + hn }[x.relation] || relLabel(x.relation));
+  const originBlock = () => { const lv = [...new Set(chain.map(x => x.lvl))].sort((a, b) => b - a), cur = hm && hm.full_name || '', fa = (hm && hm.father_name || '').trim().toLowerCase();
+    return lv.map(l => { const L = chain.filter(x => x.lvl === l), f = L[0], hn = f.head_name || 'head', link = L.find(x => fa && x.member_name.trim().toLowerCase() === fa) || (l === 1 ? L.find(x => x.relation === 'head') : null);
+      return h('div', { class: 'org' }, h('div', { class: 'org-h' }, h('b', {}, 'Family '), h('a', { href: '#family/' + f.family_id }, f.family_code), ' · Head: ' + hn, h('small', { class: 'muted' }, '  ' + (l === 1 ? 'Parents\' family' : l + ' generations up'))),
+        h('div', { class: 'org-row' }, L.map(x => h('div', { class: 'org-c' + (x === link ? ' me' : '') + (x.status === 'deceased' ? ' gone' : '') }, h('b', {}, x.member_name), h('small', {}, originTag(x, hn)), x.status === 'deceased' ? h('small', { class: 'muted' }, 'Late') : null, x === link ? h('small', { class: 'star' }, '★ ' + (x.member_name.trim().toLowerCase() === fa ? 'Father of ' : 'Linked to ') + cur) : null))));
+    }); };
   const delAnc = a => { if (confirm('Remove ' + a.name + ' from earlier generations?')) run(sb.rpc('family_ancestor_delete', { p_id: a.id }), 'Removed'); };
   function editMember(r) {
     const m = r.members, c = Array.isArray(m.member_contacts) ? m.member_contacts[0] : m.member_contacts;
     const mf = memberForm({ name: m.full_name, relation: r.relation, gender: m.gender, dob: m.dob, age: m.birth_year_est ? new Date().getFullYear() - m.birth_year_est : '', father_name: m.father_name, mother_name: m.mother_name,
-      education: m.education, occupation: m.occupation, marital_status: m.marital_status, blood_group: m.blood_group, spouse_name: m.spouse_name, parent_member: m.parent_member, mobile: c && c.mobile, whatsapp: c && c.whatsapp, email: c && c.email }, { fixedRelation: r.relation }), cf = cfBlock(m.extra || {});
+      education: m.education, occupation: m.occupation, marital_status: m.marital_status, blood_group: m.blood_group, spouse_name: m.spouse_name, spouse_member: m.spouse_member, spouse_code: m.spouse_member && brief[m.spouse_member] ? brief[m.spouse_member].member_code : '', parent_member: m.parent_member, mobile: c && c.mobile, whatsapp: c && c.whatsapp, email: c && c.email }, { fixedRelation: r.relation }), cf = cfBlock(m.extra || {});
     card('Edit member · ' + m.full_name, mf.el, cf.el, bar(sub('Save', async b => {
       const e = mf.validate(); if (e) return toast(e); b.disabled = true;
       const { photo, ...pl } = mf.read(); const ex = cf.read(); if (ex) pl.extra = ex;
@@ -309,10 +327,10 @@ export async function render(main, id) {
     ...rows.map(r => { const m = r.members, hist = !live(r), gone = !!m.removed_at, adm = isApprover() && !offline, medit = (adm || canRequest || ownOpen) && !gone;
       return h('div', { class: 'card mem' + (hist ? ' grey' : '') },
         h('div', { class: 'mem-top' }, memAvatar(m), h('div', { class: 'mem-txt' },
-          h('div', { class: 'item' }, h('span', {}, h('b', {}, m.full_name), ' · ', relLabel(r.relation)), m.member_code ? h('span', { class: 'muted nowrap' }, m.member_code) : pill(m.record_state)),
+          h('div', { class: 'item' }, h('span', {}, h('b', {}, m.full_name), ' · ', relLabel(r.relation), m.spouse_member && brief[m.spouse_member] ? h('small', { class: 'muted' }, ' · ' + (m.gender === 'male' ? 'h/o ' : 'w/o ') + brief[m.spouse_member].full_name + ' (' + (brief[m.spouse_member].member_code || '') + ')') : null), m.member_code ? h('span', { class: 'muted nowrap' }, m.member_code) : pill(m.record_state)),
           h('div', { class: 'muted', style: 'font-size:14px' }, [m.gender, ageText(m), m.marital_status, m.blood_group && 'Blood ' + m.blood_group, m.education, m.occupation, mobile(m),
             ...cfSummary(m), m.status === 'deceased' ? 'Deceased' : gone ? 'Removed' + (m.removed_reason ? ': ' + m.removed_reason : '') : hist ? (REASON[r.reason] || 'Historical') : null].filter(Boolean).join(' · ')),
-          ...spouseLines(m).map(x => h('div', { class: 'spl ' + x.cls }, '💍 ' + (x.st === 'married' ? (m.gender === 'male' ? 'Husband of' : 'Wife of') : x.st === 'widowed' ? (m.gender === 'male' ? 'Widower of' : 'Widow of') : (ST[x.st] || x.st)) + ' ', h('b', {}, x.nm))),
+          ...spouseLines(m).map(x => h('div', { class: 'spl ' + x.cls }, '💍 ' + (x.st === 'married' ? (m.gender === 'male' ? 'Husband of' : 'Wife of') : x.st === 'widowed' ? (m.gender === 'male' ? 'Widower of' : 'Widow of') : (ST[x.st] || x.st)) + ' ', h('b', {}, x.nm), x.code ? [' · ', h('a', { href: '#family/' + x.fid }, x.code)] : null)),
           m.parent_member && names[m.parent_member] ? h('div', { class: 'spl' }, '👶 Child of ', h('b', {}, names[m.parent_member])) : null,
           bfam[m.id] ? h('div', { class: 'spl' }, '🏠 Born in ', h('a', { href: '#family/' + bfam[m.id].family_id }, bfam[m.id].family_code || 'family'), bfam[m.id].head_name ? ' (' + bfam[m.id].head_name + ')' : '') : null)),
         (adm || medit) && !fam.removed_at ? h('div', { class: 'mem-btns' },
@@ -327,7 +345,7 @@ export async function render(main, id) {
     marriedOut.length ? h('div', {}, h('h3', {}, 'Daughters married out · विवाहित बेटियाँ'), h('div', { class: 'card list' }, marriedOut.map(x => h('div', { class: 'item' },
       h('span', {}, h('b', {}, x.member_name), ' — ', ({ married: 'wife of ', separated: 'separated from ', divorced: 'divorced from ' }[x.marriage_status] || 'wife of '), h('b', {}, x.husband_name || '—')),
       h('a', { class: 'btn alt sm', href: '#family/' + x.new_family_id }, 'View family ' + (x.new_family_code || '') + ' →'))))) : null,
-    (ancestors.length || canEdit) ? h('div', {}, h('h3', {}, 'Earlier generations · पिछली पीढ़ी'), h('div', { class: 'card list' }, ancestors.length ? ancestors.map(a => h('div', { class: 'item' }, h('span', {}, h('b', {}, a.name), ' · ', a.relation),
+    (ancestors.length || chain.length || canEdit || ownOpen) ? h('div', {}, h('h3', {}, 'Earlier generations · पिछली पीढ़ी'), h('div', { class: 'card list' }, ...originBlock(), (canEdit || ownOpen) ? h('button', { class: 'btn alt sm', onclick: originForm }, chain.length ? '🔗 Change link to ancestors\' family' : '🔗 Link head / father to ancestors\' family (Family ID)') : null, ancestors.length ? ancestors.map(a => h('div', { class: 'item' }, h('span', {}, h('b', {}, a.name), ' · ', a.relation),
       (canEdit || ownOpen) ? h('span', {}, h('button', { class: 'btn alt sm', onclick: () => ancForm(a) }, 'Edit'), ' ', h('button', { class: 'btn alt sm bad', onclick: () => delAnc(a) }, '✕')) : null)) : [h('p', { class: 'muted' }, 'No earlier generations added.')],
       (canEdit || ownOpen) ? h('button', { class: 'btn alt sm', onclick: () => ancForm() }, '+ Add grandfather / earlier generation') : null)) : null,
     hs.data && hs.data.length ? h('div', {}, h('h3', {}, 'History · इतिहास'), h('div', { class: 'card list' }, hs.data.map(x => h('div', { class: 'item' }, h('span', {}, say(x)), h('span', { class: 'muted' }, x.event_date || ''))))) : null,
