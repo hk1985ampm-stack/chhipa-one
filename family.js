@@ -57,8 +57,9 @@ export async function render(main, id) {
   const parIds = [...new Set(rows.map(r => r.members.parent_member).filter(x => x && !names[x]))];
   if (parIds.length) { const { data } = await sb.from('members').select('id,full_name').in('id', parIds); (data || []).forEach(x => (names[x.id] = x.full_name)); }
   const spIds = [...new Set(rows.map(r => r.members.spouse_member).filter(Boolean))];
-  const [mo, anc, chn, sbr] = await Promise.all([sb.rpc('family_married_out', { p_family: id }), sb.from('family_ancestors').select('id,name,relation,level').eq('family_id', id).order('level').order('created_at'), sb.rpc('family_origin_chain', { p_family: id }),
-    spIds.length ? sb.rpc('member_brief', { p_ids: spIds }) : { data: [] }]);
+  const [mo, anc, chn, sbr, dsc] = await Promise.all([sb.rpc('family_married_out', { p_family: id }), sb.from('family_ancestors').select('id,name,relation,level').eq('family_id', id).order('level').order('created_at'), sb.rpc('family_origin_chain', { p_family: id }),
+    spIds.length ? sb.rpc('member_brief', { p_ids: spIds }) : { data: [] }, offline ? { data: [] } : sb.rpc('family_descendants', { p_family: id })]);
+  const desc = dsc.data || [];
   const marriedOut = mo.data || [], ancestors = anc.data || [], chain = chn.data || [], brief = Object.fromEntries((sbr.data || []).map(x => [x.id, x]));
   const bfam = {};
   await Promise.all(rows.filter(r => live(r) && ['daughter-in-law', 'spouse'].includes(r.relation) && r.members.birth_family_id && r.members.birth_family_id !== id).map(async r => { const { data } = await sb.rpc('member_birth_family', { p_member: r.members.id }); if (data && data[0]) bfam[r.members.id] = data[0]; }));
@@ -246,6 +247,14 @@ export async function render(main, id) {
         const { data, error } = await sb.from('families').update({ emergency_name: en.value.trim() || null, emergency_rel: er2.value.trim() || null, emergency_phone: ph || null }).eq('id', id).select('id');
         error || !(data || []).length ? (b.disabled = false, toast(error ? friendly(error) : 'Could not save — reload and try again')) : (toast('Emergency contact saved'), reload()); })));
   }
+  function mergeForm() {
+    const code = h('input', { placeholder: 'Family ID to merge INTO this family, e.g. AMT-002', style: 'text-transform:uppercase' });
+    card('🔀 Merge another family into this one', h('p', { class: 'muted' }, 'All active members of the other family move here. The other family is kept as "removed" (nothing is deleted) and can be restored. Both families must be approved.'), field('Other family ID', code), field('Reason', h('input', { id: 'mrg_r', placeholder: 'e.g. same household entered twice' })),
+      bar(sub('Merge', async b => { const cd = code.value.trim().toUpperCase(), why = (document.getElementById('mrg_r').value || '').trim(); if (!cd || !why) return toast('Enter the family ID and a reason');
+        const { data: o } = await sb.from('families').select('id,family_code').eq('family_code', cd).maybeSingle(); if (!o) return toast('Family ' + cd + ' not found');
+        if (!confirm('Merge ' + cd + ' into ' + (fam.family_code || 'this family') + '? ' + cd + ' will be marked removed.')) return; b.disabled = true;
+        const { data, error } = await sb.rpc('family_merge', { p_keep: id, p_drop: o.id, p_reason: why }); if (error) { b.disabled = false; return toast(friendly(error)); } toast(data.moved + ' member(s) moved from ' + data.merged); reload(); })));
+  }
   function ancForm(a) {
     const nm = h('input', { value: a ? a.name : '', placeholder: 'Name' }), rl = h('input', { value: a ? a.relation : '', placeholder: 'Relation (e.g. Grandfather, Great-grandfather)' });
     const lv = h('select', {}, [[1, 'Parents’ generation'], [2, 'Grandparents’ generation'], [3, 'Great-grandparents'], [4, '4th generation up']].map(([v, t]) => h('option', { value: v, selected: a ? a.level === v : v === 2 }, t)));
@@ -315,8 +324,8 @@ export async function render(main, id) {
     bannerStrip(await communityOf(fam.locations.community_id), { sub: [fam.locations.city, fam.locations.state].filter(Boolean).join(', ') }),
     heroCard(),
     infoGrid(),
-    canEdit ? h('div', { class: 'card actions-card' }, h('button', { class: 'btn alt', onclick: editFam }, 'Edit details'), h('button', { class: 'btn', onclick: addMember }, '+ Add member'), h('button', { class: 'btn alt', onclick: headForm }, 'Change head'), h('button', { class: 'btn alt', onclick: emergencyForm }, '🚑 Emergency contact')) : null,
-    !canEdit && (canRequest || ownOpen) ? h('div', { class: 'card actions-card' }, h('button', { class: 'btn alt', onclick: editFam }, direct ? 'Edit details' : 'Request change'), ownOpen ? h('button', { class: 'btn alt', onclick: addMember }, '+ Add member') : null,
+    canEdit ? h('div', { class: 'card actions-card' }, h('button', { class: 'btn alt', onclick: editFam }, 'Edit details'), h('button', { class: 'btn', onclick: addMember }, '+ Add member'), h('button', { class: 'btn alt', onclick: headForm }, 'Change head'), h('button', { class: 'btn alt', onclick: emergencyForm }, '🚑 Emergency contact'), isApprover() && !offline && fam.status === 'approved' ? h('button', { class: 'btn alt', onclick: mergeForm }, '🔀 Merge family') : null) : null,
+    !canEdit && (canRequest || ownOpen) ? h('div', { class: 'card actions-card' }, h('button', { class: 'btn alt', onclick: editFam }, direct ? 'Edit details' : 'Request change'), ownOpen ? h('button', { class: 'btn alt', onclick: addMember }, '+ Add member') : null, ownOpen ? h('button', { class: 'btn alt', onclick: emergencyForm }, '🚑 Emergency contact') : null,
       fam.status === 'rejected' && (ownOpen || isApprover()) ? h('button', { class: 'btn', onclick: async () => { const { error } = await sb.rpc('family_resubmit', { p_id: id }); error ? toast(friendly(error)) : (toast('Resubmitted for approval'), reload()); } }, '↻ Fix done · Resubmit') : null) : null,
     (isApprover() && !offline && !fam.removed_at && fam.status === 'approved') ? h('div', { class: 'card actions-card' }, h('button', { class: 'btn alt', onclick: transfer }, '⇄ Transfer to another location'),
       h('button', { class: 'btn alt', onclick: allIds }, '🪪 All ID cards (this family)'), isStateOrSuper() ? h('button', { class: 'btn', onclick: duesPanel }, '💰 Dues & Donation') : null) : null,
@@ -345,6 +354,7 @@ export async function render(main, id) {
     marriedOut.length ? h('div', {}, h('h3', {}, 'Daughters married out · विवाहित बेटियाँ'), h('div', { class: 'card list' }, marriedOut.map(x => h('div', { class: 'item' },
       h('span', {}, h('b', {}, x.member_name), ' — ', ({ married: 'wife of ', separated: 'separated from ', divorced: 'divorced from ' }[x.marriage_status] || 'wife of '), h('b', {}, x.husband_name || '—')),
       h('a', { class: 'btn alt sm', href: '#family/' + x.new_family_id }, 'View family ' + (x.new_family_code || '') + ' →'))))) : null,
+    desc.length ? h('div', {}, h('h3', {}, 'Branches from this family · शाखाएँ'), h('div', { class: 'card list' }, desc.map(x => h('div', { class: 'item', style: 'padding-left:' + ((x.lvl - 1) * 18) + 'px' }, h('span', {}, h('b', {}, x.head_name || '—'), ' · ', x.family_code || 'pending', ' · ', x.members + ' member' + (x.members === 1 ? '' : 's'), h('span', { class: 'muted s' }, x.lvl === 1 ? ' · child family' : ' · generation ' + (x.lvl + 1))), h('a', { class: 'btn alt sm', href: '#family/' + x.family_id }, 'View →'))))) : null,
     (ancestors.length || chain.length || canEdit || ownOpen) ? h('div', {}, h('h3', {}, 'Earlier generations · पिछली पीढ़ी'), h('div', { class: 'card list' }, ...originBlock(), (canEdit || ownOpen) ? h('button', { class: 'btn alt sm', onclick: originForm }, chain.length ? '🔗 Change link to ancestors\' family' : '🔗 Link head / father to ancestors\' family (Family ID)') : null, ancestors.length ? ancestors.map(a => h('div', { class: 'item' }, h('span', {}, h('b', {}, a.name), ' · ', a.relation),
       (canEdit || ownOpen) ? h('span', {}, h('button', { class: 'btn alt sm', onclick: () => ancForm(a) }, 'Edit'), ' ', h('button', { class: 'btn alt sm bad', onclick: () => delAnc(a) }, '✕')) : null)) : [h('p', { class: 'muted' }, 'No earlier generations added.')],
       (canEdit || ownOpen) ? h('button', { class: 'btn alt sm', onclick: () => ancForm() }, '+ Add grandfather / earlier generation') : null)) : null,

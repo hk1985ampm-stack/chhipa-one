@@ -1,5 +1,7 @@
 // One screen for the Business, Education and City & Area directories (and the job-seeker list used by Employment).
 import { sb, h, hi, toast, friendly, state, isApprover, digits, pill } from './core.js';
+import { loadPdfLibs } from './pdf.js';
+import { brandName } from './brand.js';
 
 export const KINDS = {
   business: { icon: '💼', en: 'Business Directory', hi: 'व्यवसाय निर्देशिका', one: 'business', title: 'Business / shop name', person: 'Owner name', cats: ['Grocery / Kirana', 'Cloth / Garments', 'Medical / Pharmacy', 'Electronics / Mobile', 'Hardware / Construction', 'Food / Restaurant', 'Transport / Travel', 'Doctor / Clinic', 'CA / Lawyer / Consultant', 'Agriculture / Dairy', 'Printing / Stationery', 'Beauty / Salon', 'Repair / Services', 'Other'], x: [['timings', 'Timings', 'e.g. 9 am – 9 pm, Friday closed']] },
@@ -43,6 +45,21 @@ export async function render(main, _arg, kind = 'business') {
         appr && r.status !== 'approved' ? h('button', { class: 'btn sm', onclick: () => review(r, 'approved') }, '✔ Approve') : null, appr && r.status === 'pending' ? h('button', { class: 'btn alt sm', onclick: () => review(r, 'rejected') }, '✖ Reject') : null,
         can ? h('button', { class: 'btn alt sm', onclick: () => form(r) }, '✏️ Edit') : null, can ? h('button', { class: 'btn alt sm', onclick: () => del(r) }, '🗑') : null));
   };
+  // Directory booklet: cover + one table per category (approved entries only; respects the search / category filter)
+  const booklet = async () => {
+    const t = q.value.trim().toLowerCase(); let list = rows.filter(r => r.status === 'approved'); if (cat) list = list.filter(r => r.cat === cat);
+    if (t) list = list.filter(r => [r.title, r.person, r.area, r.address, r.mobile, r.descr, r.cat].join(' ').toLowerCase().includes(t));
+    if (!list.length) return toast('Nothing to print');
+    try { await loadPdfLibs(); const { jsPDF } = window.jspdf, d = new jsPDF({ unit: 'mm', format: 'a4' }), W = 210, nm = (typeof brandName === 'function' ? brandName() : '') || 'Chhipa Jamat', ac = [11, 36, 89], go = [212, 166, 58];
+      d.setFillColor(...ac); d.rect(0, 0, W, 297, 'F'); d.setFillColor(...go); d.rect(0, 130, W, 3, 'F');
+      d.setTextColor(255, 255, 255); d.setFont('helvetica', 'bold'); d.setFontSize(30); d.text(K.en.toUpperCase(), W / 2, 110, { align: 'center' }); d.setFontSize(14); d.setFont('helvetica', 'normal'); d.text(nm, W / 2, 150, { align: 'center' });
+      d.text(list.length + ' entries · ' + new Date().toLocaleDateString('en-GB'), W / 2, 160, { align: 'center' });
+      const cats = [...new Set(list.map(r => r.cat || 'Other'))].sort(); let y = 20; d.addPage(); d.setTextColor(0, 0, 0);
+      cats.forEach(c => { const body = list.filter(r => (r.cat || 'Other') === c).map(r => [r.title || '', r.person || '', r.mobile || '', [r.address, r.area].filter(Boolean).join(', ')]);
+        if (y > 250) { d.addPage(); y = 20; } d.setFont('helvetica', 'bold'); d.setFontSize(13); d.setTextColor(...ac); d.text(c, 14, y); y += 3;
+        d.autoTable({ startY: y, head: [['Name', 'Contact person', 'Mobile', 'Address / area']], body, theme: 'grid', styles: { fontSize: 9, cellPadding: 2 }, headStyles: { fillColor: ac, textColor: 255 }, margin: { left: 14, right: 14 } }); y = d.lastAutoTable.finalY + 9; });
+      const n = d.getNumberOfPages(); for (let i = 2; i <= n; i++) { d.setPage(i); d.setFontSize(8); d.setTextColor(120); d.text(nm + ' · ' + K.en + ' · page ' + (i - 1), W / 2, 290, { align: 'center' }); }
+      d.save(K.en.replace(/\W+/g, '-') + '-booklet.pdf'); toast('Booklet ready'); } catch (e) { toast(friendly(e)); } };
   const review = async (r, s) => { const { error } = await sb.rpc('dir_review', { p_id: r.id, p_status: s }); if (error) return toast(friendly(error)); toast(s === 'approved' ? 'Approved' : 'Rejected'); load(); };
   const del = async r => { if (!confirm('Delete this entry?')) return; const { error } = await sb.rpc('dir_delete', { p_id: r.id }); if (error) return toast(friendly(error)); toast('Deleted'); load(); };
   const form = r => {
@@ -61,6 +78,6 @@ export async function render(main, _arg, kind = 'business') {
         box.replaceChildren(); toast(appr ? 'Saved' : 'Sent for approval'); load(); } }, 'Save'))));
     box.scrollIntoView({ behavior: 'smooth' });
   };
-  main.append(h('div', { class: 'rowhead' }, h('h2', {}, K.icon + ' ', hi(K.en, K.hi)), ro ? null : h('button', { class: 'btn sm', onclick: () => form(null) }, '+ Add')), h('div', { class: 'card' }, q), chipBar, box, out);
+  main.append(h('div', { class: 'rowhead' }, h('h2', {}, K.icon + ' ', hi(K.en, K.hi)), h('div', { class: 'chips' }, h('button', { class: 'btn alt sm', onclick: booklet }, '📄 Booklet PDF'), ro ? null : h('button', { class: 'btn sm', onclick: () => form(null) }, '+ Add'))), h('div', { class: 'card' }, q), chipBar, box, out);
   q.addEventListener('input', draw); await load();
 }

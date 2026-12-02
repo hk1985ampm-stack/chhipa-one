@@ -95,7 +95,9 @@ async function browse(box) {
     const own = (data || []).filter(x => x.mine && x.gender !== to.gender && x.status === 'approved');
     if (!own.length) return toast('Your location has no listed ' + (to.gender === 'female' ? 'groom' : 'bride') + ' profile to send from');
     const sl = h('select', {}, own.map(x => h('option', { value: x.id }, x.label + (x.age ? ' · ' + x.age : '')))), note = h('input', { placeholder: 'Short note (optional)' });
-    const dlg = h('div', { class: 'card sheet' }, h('h3', {}, 'Interest in ' + to.label), field('From which profile?', sl), field('Note', note),
+    const g1 = x => String(x || '').trim().toLowerCase().replace(/\s+/g, ' '), warn = h('div', { class: 'card err gotra-warn', hidden: true }, '⚠ Same gotra · एक ही गोत्र — marriage within the same gotra is traditionally avoided. Please consult the elders before proceeding.');
+    const chkG = () => { const f = own.find(x => x.id === sl.value); warn.hidden = !(f && g1(f.gotra) && g1(f.gotra) === g1(to.gotra)); }; sl.addEventListener('change', chkG); chkG();
+    const dlg = h('div', { class: 'card sheet' }, h('h3', {}, 'Interest in ' + to.label), field('From which profile?', sl), warn, field('Note', note),
       h('div', { class: 'chips' }, h('button', { class: 'btn', onclick: async () => { const { error } = await sb.rpc('matrimony_interest', { p_from: sl.value, p_to: to.id, p_note: note.value }); if (error) return toast(friendly(error)); dlg.remove(); toast('Sent — the Rishta centre will contact the family'); } }, 'Send'), h('button', { class: 'btn alt', onclick: () => dlg.remove() }, 'Cancel')));
     document.body.append(dlg);
   }

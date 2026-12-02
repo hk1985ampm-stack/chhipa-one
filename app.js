@@ -107,7 +107,7 @@ async function render() {
       h('button', { onclick: () => sb.auth.signOut() }, hi('Sign out', 'साइन आउट')))
     : h('header', { class: 'bar homebar' }, logoImg(46), h('div', { class: 'ttl' }, h('h1', {}, 'Chhipa ', h('em', {}, 'One')), h('small', {}, brandSub() || 'A Community Connected. A Future United.')), sq, bell, avatar);
   const NAV = [['', '🏠', 'Home'], ['registry', '👥', 'Members'], ro ? null : ['add', '➕', 'Add Family'], ['matrimony', '💍', 'Matrimony'], ['donations', '🤲', 'Welfare'], ['announce', '📅', 'News & Events'], ['education', '🎓', 'Education'], ['business', '💼', 'Business Directory'], ['area', '📍', 'City & Area'], ['jobs', '🧑‍💼', 'Employment'], ['forms', '📝', 'Forms'], ['reports', '📊', 'Reports'], sup ? ['communities', '🏛', 'Communities & Trust'] : null, ['dashboard', '📈', 'Dashboard'], ['appsettings', '⚙️', 'Settings']].filter(Boolean);
-  const SN = [['📁', 'Documents'], ['📊', 'Survey']];
+  const SN = [['📁', 'Documents'], ['📊', 'Survey'], ['🤲', 'Welfare+'], ['🛠', 'Admin extras']];
   const side = h('aside', { class: 'sidebar noprint' }, ...NAV.map(([r, i, t]) => h('a', { href: '#' + r, class: route === r ? 'on' : '' }, h('span', { class: 'ic' }, i), h('b', {}, t))),
     h('details', { class: 'sn' }, h('summary', {}, '🚧 Coming soon'), SN.map(([i, t]) => h('span', { class: 'soon', onclick: () => toast(t + ' is coming soon') }, h('span', { class: 'ic' }, i), h('b', {}, t)))),
     h('a', { class: 'lo', href: '#', onclick: e => { e.preventDefault(); sb.auth.signOut(); } }, h('span', { class: 'ic' }, '⏻'), h('b', {}, 'Logout')));

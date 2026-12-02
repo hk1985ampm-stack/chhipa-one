@@ -6,7 +6,7 @@ import { SECTION_ORDER } from './nav.js';
 import { bannerStrip, communityOf, bn, VISION } from './banner.js';
 import { logoImg, brandName, brandSub, brand } from './brand.js';
 
-const APP_VERSION = 'v37 · Layout fixes, husband ID, ancestor family link';
+const APP_VERSION = 'v38 · All India theme, family merge, booklet PDF, fixes';
 const tile = (href, en, hindi, soon, badge) =>
   h(soon ? 'div' : 'a', { class: 'tile' + (soon ? ' soon' : ''), href: soon ? null : href },
     h('span', { class: 'en' }, en), h('span', { class: 'hi' }, lang.v === 'ur' ? (UR[en] || hindi) : hindi), soon ? h('span', { class: 'tag' }, 'Coming in Phase ' + soon) : null, badge ? h('span', { class: 'badge' }, String(badge)) : null);
@@ -14,7 +14,7 @@ const tile = (href, en, hindi, soon, badge) =>
 
 const LIVE = sup => [['👨‍👩‍👧', '#1b3a8a', 'Family Records', 'परिवार रिकॉर्ड', '#registry'], ['➕', '#2b8a3e', 'Add Family', 'परिवार जोड़ें', '#add'], ['💍', '#d6336c', 'Matrimony', 'वैवाहिक', '#matrimony'], ['🤲', '#f08c00', 'Welfare & Charity', 'कल्याण', '#donations'],
   ['📅', '#2f9e44', 'News & Events', 'समाचार', '#announce'], ['📊', '#1c7ed6', 'Reports & Analytics', 'रिपोर्ट', '#reports'], ['🎓', '#e8590c', 'Education', 'शिक्षा', '#education'], ['💼', '#5f3dc4', 'Business Directory', 'व्यवसाय', '#business'], ['📍', '#c2255c', 'City & Area', 'शहर व क्षेत्र', '#area'], ['🧑‍💼', '#1098ad', 'Employment', 'रोज़गार', '#jobs'], ['📝', '#364fc7', 'Forms', 'फ़ॉर्म', '#forms'], ['📷', '#7048e8', 'Scan QR', 'क्यू आर स्कैन', '#scan'], ...(sup ? [['🏛', '#0c8599', 'Communities & Trust', 'समुदाय व ट्रस्ट', '#communities']] : []), ['⚙️', '#0b2459', 'Settings', 'सेटिंग', '#appsettings']];
-const SOON = ['⚖️ Sulah Committee', '📁 Document Centre', '📊 Survey / Parivar Ganana'];
+const SOON = ['📁 Document Centre', '📊 Survey / Parivar Ganana', '🤲 Welfare & Charity expansion', '🛠 Admin extras (restore tool, integrity checks, report export)', '⚖️ Sulah Committee (on hold)'];
 const mainMenu = (sup, ro) => h('div', {}, h('div', { class: 'mmenu' }, LIVE(sup).filter(x => !(ro && x[4] === '#add')).map(([ic, col, en, hd, href]) => h('a', { class: 'mm', href }, h('span', { class: 'mi', style: 'background:' + col }, ic), en, h('small', {}, hd)))),
   h('details', { class: 'soonbox' }, h('summary', {}, '🚧 Coming soon (' + SOON.length + ')'), h('div', { class: 'soonchips' }, SOON.map(t => h('span', { class: 'chip' }, t)))));
 const cnt = q => q.then(x => x.count ?? '–').catch(() => '–');

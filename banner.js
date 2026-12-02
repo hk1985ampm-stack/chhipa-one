@@ -44,7 +44,7 @@ async function bannerData(path) {
 export const aiBannerData = () => bannerData((bn.data || {}).ai_banner);
 export const aiBannerText = () => (bn.data || {}).title || 'ALL INDIA CHHIPA JAMAT';
 export async function localBannerData(cid) { const c = await communityOf(cid); return bannerData(c && c.banner_path); }
-async function up(blob, ext) { const path = 'bn-' + Date.now() + Math.floor(Math.random() * 999) + '.' + ext, { error } = await sb.storage.from('branding').upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false }); if (error) throw error; return path; }
+async function up(blob, ext) { const path = (state.profile && state.profile.role === 'location_admin' ? 'lb-' : 'bn-') + Date.now() + Math.floor(Math.random() * 999) + '.' + ext, { error } = await sb.storage.from('branding').upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false }); if (error) throw error; return path; }
 export const FONTS_PDF = { helvetica: 'Sans (Helvetica)', times: 'Serif (Times)', courier: 'Typewriter (Courier)' };
 export const bannerFont = () => (bn.data && FONTS_PDF[bn.data.font] ? bn.data.font : 'helvetica');
 export const HINT = { ai_banner: 'Wide banner · 1200 × 200 px (6 : 1) · JPG or PNG · under 300 KB', allindia: 'Round logo · 256 × 256 px · transparent PNG', banner_path: 'Wide banner · 1200 × 200 px (6 : 1) · JPG or PNG · under 300 KB', logo_path: 'Round logo · 256 × 256 px · transparent PNG', seal_path: 'Seal / stamp · 400 × 400 px · transparent PNG', hero: 'Photo · 1000 × 500 px (2 : 1) · JPG', app_icon: 'Square icon · 512 × 512 px · PNG', app_logo: 'Logo · 256 × 256 px · transparent PNG' };
@@ -72,6 +72,15 @@ export function communityImages(c, refresh) {
   return h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Banner & Seal'),
     one('Banner', 'banner_path', O.banner_path, 'jpg', 'Wide banner printed under the All India banner on cards', 'max-width:100%;max-height:90px;border-radius:10px;display:block;margin:6px 0'),
     one('Seal', 'seal_path', O.seal_path, 'png', 'Community seal printed on the Family card', 'width:80px;height:80px;object-fit:contain;display:block;margin:6px 0'));
+}
+// Location Admin: upload / replace / remove the local banner of the own community
+export async function locBannerCard() {
+  const c = await communityOf(null); if (!c || !c.id) return null;
+  const box = h('div', { class: 'card' }), draw = () => box.replaceChildren(h('h3', { style: 'margin-top:0' }, '🖼 Local banner'), h('p', { class: 'muted s' }, 'Shown under the All India banner on cards and prints. ' + HINT.banner_path),
+    c.banner_path ? h('img', { src: logoUrl(c.banner_path), alt: '', style: 'max-width:100%;max-height:90px;border-radius:10px;display:block;margin:6px 0' }) : h('p', { class: 'muted s' }, 'No local banner yet — the text heading is used.'),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: async () => { try { const bl = await pickAndCrop(O.banner_path); if (!bl) return; const path = await up(bl, 'jpg'), { error } = await sb.rpc('community_set_banner', { p_id: c.id, p_path: path }); if (error) throw error; c.banner_path = path; Object.keys(_c).forEach(k => delete _c[k]); await loadBrand(); toast('Banner saved'); draw(); } catch (e) { toast(friendly(e)); } } }, c.banner_path ? '⬆ Replace banner' : '⬆ Upload banner'),
+      c.banner_path ? h('button', { class: 'btn alt bad', onclick: async () => { if (!confirm('Remove the banner?')) return; const { error } = await sb.rpc('community_set_banner', { p_id: c.id, p_path: '' }); if (error) return toast(friendly(error)); c.banner_path = null; Object.keys(_c).forEach(k => delete _c[k]); await loadBrand(); draw(); } }, '🗑 Remove') : null));
+  draw(); return box;
 }
 export const VISION = 'A united community, prosperous future for generations to come.';
 

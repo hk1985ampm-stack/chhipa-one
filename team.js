@@ -1,7 +1,7 @@
 // Community Team: owners, state admins, location admins and agents of one community. Changes show instantly (Supabase Realtime + refresh).
 import { sb, h, hi, toast, friendly, state, isStateOrSuper } from './core.js';
 import { resetFor } from './inbox.js';
-import { pickStaffPhoto } from './profile.js';
+import { pickStaffPhoto, removeStaffPhoto } from './profile.js';
 
 export const LEVELS = [['owner', 'Owner (Super Admin)', 'मालिक'], ['state_admin', 'State Admin', 'राज्य एडमिन'], ['location_admin', 'Location Admin', 'लोकेशन एडमिन'], ['agent', 'Agent', 'एजेंट']];
 const mayLevel = v => state.profile.role === 'super_admin' || (isStateOrSuper() ? ['location_admin', 'agent'].includes(v) : v === 'agent');
@@ -39,6 +39,7 @@ export async function teamTab(c, locs) {
         state.profile.role === 'super_admin' && !p.invited && p.user_id && p.user_id !== state.profile.user_id ? [h('button', { class: 'btn alt sm', onclick: () => move(p, 1) }, '▲ Promote'), h('button', { class: 'btn alt sm', onclick: () => move(p, -1) }, '▼ Demote')] : null,
         !p.invited && p.can_reset ? h('button', { class: 'btn alt sm', onclick: () => resetFor(p.user_id, p.full_name, p.email, pwbox, load) }, '🔑 Reset password') : null,
         !p.invited && p.user_id ? h('button', { class: 'btn alt sm', onclick: () => pickStaffPhoto(p.user_id, load) }, '📷 Photo') : null,
+        !p.invited && p.user_id && p.has_photo ? h('button', { class: 'btn alt bad sm', onclick: () => removeStaffPhoto(p.user_id, load) }, '🗑 Photo') : null,
         !p.invited && p.status === 'active' ? h('a', { class: 'btn alt sm', href: '#staffcard/' + p.user_id }, '🪪 ID Card') : null,
         !p.invited && p.user_id !== state.profile.user_id ? h('button', { class: 'btn alt sm', onclick: () => act(() => sb.rpc('staff_set_status', { p_user: p.user_id, p_status: p.status === 'active' ? 'suspended' : 'active' }), 'Updated') }, p.status === 'active' ? 'Suspend' : 'Activate') : null,
         p.invited ? h('button', { class: 'btn alt bad sm', onclick: () => confirm('Cancel invite for ' + p.email + '?') && act(() => sb.rpc('team_cancel_invite', { p_email: p.email }), 'Invite cancelled') }, 'Cancel invite')

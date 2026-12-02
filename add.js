@@ -67,13 +67,16 @@ export async function render(main) {
     const pin = h('input', { type: 'tel', inputmode: 'numeric', maxlength: 6, value: S.pincode || '', placeholder: '6-digit pincode' });
     const house = selectOther(optList('house_type'), S.house_type);
     const phone = h('input', { type: 'tel', inputmode: 'numeric', value: S.phone || S.members[0].mobile || '', placeholder: 'Family contact number' });
-    const read = () => { S.address = addr.value.trim(); S.gotra = gotra.get(); S.family_type = type.get(); S.taluka = taluka.value.trim(); S.pincode = digits(pin.value).slice(0, 6); S.house_type = house.get(); S.phone = digits(phone.value); save(); };
+    const en = h('input', { value: S.emergency_name || '', placeholder: 'Name (blank = head of family)' }), er = h('input', { value: S.emergency_rel || '', placeholder: 'Relation (e.g. Brother, Uncle)' }), ep = h('input', { type: 'tel', inputmode: 'numeric', maxlength: 10, value: S.emergency_phone || '', placeholder: 'Mobile (10 digits)' });
+    const read = () => { S.emergency_name = en.value.trim(); S.emergency_rel = er.value.trim(); S.emergency_phone = digits(ep.value).slice(0, 10); S.address = addr.value.trim(); S.gotra = gotra.get(); S.family_type = type.get(); S.taluka = taluka.value.trim(); S.pincode = digits(pin.value).slice(0, 6); S.house_type = house.get(); S.phone = digits(phone.value); save(); };
     auto = read;
     draw.append(h('h2', {}, hi('Family details', 'परिवार की जानकारी')), h('div', { class: 'card' },
       field('Address · पता', addr), h('div', { class: 'row' }, field('Gotra · गोत्र', gotra.el), field('Family type · प्रकार', type.el)), h('div', { class: 'row' }, field('Taluka · तालुका', taluka), field('Pincode · पिनकोड', pin)), field('House · मकान', house.el), field('Contact number · संपर्क', phone)),
+      h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, '🚑 Emergency contact · आपातकालीन संपर्क'), h('p', { class: 'muted s' }, 'Optional. Printed on the Family Card and the back of member ID cards.'), field('Name', en), field('Relation', er), field('Mobile', ep)),
       nav(() => { read(); go(1); }, () => {
         if (pin.value.trim() && digits(pin.value).length !== 6) return toast('Pincode must be 6 digits');
         if (phone.value.trim() && digits(phone.value).length !== 10) return toast('Contact number must be 10 digits');
+        if (ep.value.trim() && digits(ep.value).length !== 10) return toast('Emergency mobile must be 10 digits');
         read(); go(3);
       }));
   }
@@ -123,6 +126,7 @@ export async function render(main) {
       if (error) { btn.disabled = false; return toast(friendly(error)); }
       localStorage.removeItem(key());
       if (photos.length) await uploadPhotos(data.member_ids, photos);
+      if (S.emergency_name || S.emergency_rel || S.emergency_phone) { try { await sb.from('families').update({ emergency_name: S.emergency_name || null, emergency_rel: S.emergency_rel || null, emergency_phone: S.emergency_phone || null }).eq('id', data.family_id); } catch {} }
       toast(data.status === 'approved' ? 'Saved. Family ID ' + data.family_code : 'Submitted for approval');
       location.hash = 'family/' + data.family_id;
     });
