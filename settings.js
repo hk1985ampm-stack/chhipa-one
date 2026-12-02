@@ -41,7 +41,7 @@ const _fl = {}; const loadFont = k => { const f = FONTS[k]; if (!f || !f[3] || _
 export const BSTYLES = { d3: '3D (raised)', glass: 'Glass', flat: 'Flat', outline: 'Outline' };
 export const BANIMS = { lift: 'Lift on hover', shine: 'Shine sweep', pulse: 'Soft pulse', bounce: 'Bounce', glow: 'Glow', ripple: 'Ripple press', wobble: 'Wobble', tilt: 'Tilt 3D', flow: 'Gradient flow', jelly: 'Jelly', float: 'Float', none: 'None' };
 export const BSTYLES2 = { };
-export const ICONS = { ai: 'All India colours', d3: '3D rendered', flat: 'Flat / 2D vector', line: 'Line / doodle', anim: 'Animated', pixel: 'Pixel / retro', kao: 'Text / kaomoji' };
+export const ICONS = { ai: 'All India colours', d3: '3D rendered', flat: 'Flat / 2D vector', line: 'Line / doodle', anim: 'Animated (CSS)', lottie: 'Lottie animated', pixel: 'Pixel / retro', kao: 'Text / kaomoji' };
 export const EMOJIS = { ai: 'All India tricolour', flat: 'Flat', line: 'Line (outline)', glyph: 'Glyph (solid)', d3: '3D', grad: 'Gradient', duo: 'Duotone', sticker: 'Sticker', doodle: 'Doodle', anim: 'Animated' };
 export const CARDS = { soft: 'Rounded', sharp: 'Sharp', glass: 'Glassmorphism', neo: 'Soft neumorphic', outline: 'Outline' };
 export const PGANS = { rise: 'Rise', fade: 'Fade', slide: 'Slide in', zoom: 'Zoom', flip: 'Flip', none: 'None' };
@@ -73,6 +73,7 @@ export function applySettings(s = getSettings()) {
   ['ba-' + (s.banim || 'lift'), 'ic-' + (s.icons || 'd3'), 'em-' + (s.emo || 'flat'), (t.ds ? 'ds-' + t.ds : 'ds-legacy'), 'pg-' + (s.pgan || 'rise'), 'bg-' + (s.bgan || 'drift'), 'cd-' + (s.cards || 'soft')].forEach(c => cl.add(c));
   set('--mesh', t.mesh || t.bg); cl.toggle('mesh', !!t.mesh); cl.toggle('glass', !!t.glass || s.cards === 'glass');
   cl.toggle('cards-sharp', s.cards === 'sharp'); cl.toggle('no-motion', s.motion === 'off');
+  try { if (cl.contains('ic-lottie')) import('./lottie.js').then(m => m.startLottie()); } catch {}
   try { dispatchEvent(new Event('chhipa-look')); } catch {}
   const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t.bg;
 }

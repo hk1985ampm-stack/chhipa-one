@@ -137,6 +137,7 @@ function watchSelf(uid, p0) {
 async function boot(session) {
   state.profile = null;
   const reg = /^#register\/([a-f0-9]{32})$/.exec(location.hash); if (reg) { await loadBrand(); const m = await import('./register.js'); return m.publicRegister(root, reg[1]); }
+  const pf = /^#f\/([a-f0-9]{32})$/.exec(location.hash); if (pf) { await loadBrand(); return (await import('./publicform.js')).publicForm(root, pf[1]); }
   const ver = /^#verify\/([A-Za-z0-9\-_]+)$/.exec(location.hash); if (ver) { await loadBrand(); await loadBanner(); return (await import('./verify.js')).publicVerify(root, ver[1]); }
   if (!session) { await loadBrand(); return loginView(); }
   let { data, error } = await sb.from('profiles').select('*').eq('user_id', session.user.id).maybeSingle();
@@ -158,7 +159,7 @@ sb.auth.onAuthStateChange((ev, session) => {
   if (uid === curUid) return;
   curUid = uid; boot(session);
 });
-addEventListener('hashchange', () => { if (/^#(register|verify)\//.test(location.hash)) return boot(null); state.profile && render(); });
+addEventListener('hashchange', () => { if (/^#(register|verify|f)\//.test(location.hash)) return boot(null); state.profile && render(); });
 applySettings(); startDecorate(); startEmoji(); syncSocietyLook();
 setTimeout(() => pullToRefresh(() => (typeof render === 'function' ? render() : location.reload())), 0);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

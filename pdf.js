@@ -1,11 +1,12 @@
 import { sb, ageText, logAct } from './core.js';
+import { patchJsPdf } from './unitext.js';
 import { REL_LABELS } from './options.js';
 import { photoUrl } from './photo.js';
 import { brand, logoUrl } from './brand.js';
 
 const _loads = {};
 export const load = src => _loads[src] || (_loads[src] = new Promise((ok, no) => { if (document.querySelector(`script[data-s="${src}"]`) && window.__ldone?.[src]) return ok();
-  const s = document.createElement('script'); s.src = src; s.dataset.s = src; s.onload = () => { (window.__ldone = window.__ldone || {})[src] = 1; ok(); }; s.onerror = () => { delete _loads[src]; no(new Error('Could not load ' + src)); }; document.head.appendChild(s); }));
+  const s = document.createElement('script'); s.src = src; s.dataset.s = src; s.onload = () => { if (src === 'jspdf.min.js') patchJsPdf(); (window.__ldone = window.__ldone || {})[src] = 1; ok(); }; s.onerror = () => { delete _loads[src]; no(new Error('Could not load ' + src)); }; document.head.appendChild(s); }));
 const dataUrl = async u => { const r = await fetch(u); const b = await r.blob(); return new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); }); };
 const safe = n => (n || 'family').replace(/[^\w\s-]/g, '').replace(/\s+/g, '_').slice(0, 40);
 const REL_PDF = { head: 'Khud (Self)', spouse: 'Patni / Pati (Spouse)', son: 'Beta (Son)', daughter: 'Beti (Daughter)', 'daughter-in-law': 'Bahu (Daughter-in-law)', 'son-in-law': 'Damad (Son-in-law)',

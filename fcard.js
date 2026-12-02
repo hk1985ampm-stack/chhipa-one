@@ -75,7 +75,8 @@ export function famSpec(fam, rows, P, m, ageOf) {
   const footer = S => { R(S, 2, H - 10, W - 4, 8, { fill: DG }); L(S, 2, H - 10, W - 2, H - 10, .3, GO); T(S, W / 2, H - 5, m.fit(quote, 10, true, W - 20), { size: 10, bold: true, italic: true, color: WH, align: 'center' }); };
   const base = (S, inner) => { R(S, 0, 0, W, H, { fill: CR }); R(S, 2, 2, W - 4, H - 4, { stroke: GO, lw: .8 }); if (inner) R(S, 4, 4, W - 8, H - 8, { stroke: GO, lw: .3 }); };
   const sel = getFcCols(), c0 = FC_ALL.filter(c => !sel || c[0] === 'name' || sel.includes(c[0])), tw0 = c0.reduce((t, c) => t + c[2], 0), COLS = c0.map(c => ({ id: c[0], t: c[1], w: c[2] * 289 / tw0, al: c[3] }));
-  const tableHead = (S, y) => { let x = 4; for (const c of COLS) { R(S, x, y, c.w, HEAD_H, { fill: DG, stroke: GO, lw: .2 }); T(S, x + c.w / 2, y + 5.2, c.t, { size: 8, bold: true, color: WH, align: 'center' }); x += c.w; } };
+  let tfsH = () => 8;
+  const tableHead = (S, y) => { let x = 4; for (const c of COLS) { R(S, x, y, c.w, HEAD_H, { fill: DG, stroke: GO, lw: .2 }); T(S, x + c.w / 2, y + 4 + Math.min(8, tfsH()) * .17, c.t, { size: Math.min(8, tfsH()), bold: true, color: WH, align: 'center' }); x += c.w; } };
 
   // ---- page 1 ----
   const S = mk(); base(S, true);
@@ -118,12 +119,18 @@ export function famSpec(fam, rows, P, m, ageOf) {
   const d = v => v || '—', cell = (r, i) => { const mm = r.members; return { sn: String(i + 1), mid: d(mm.member_code), name: d(mm.full_name), age: d(String(ageOf(mm)).replace(' yrs', '').replace('~', '')), gender: d((mm.gender || '').replace(/^./, c => c.toUpperCase())), rel: spouseTag(P, mm.id, mm.gender) ? (REL_PDF[r.relation] || REL_LABELS[r.relation] || r.relation).split(' (')[0] + ' (' + spouseTag(P, mm.id, mm.gender) + ')' : (REL_PDF[r.relation] || REL_LABELS[r.relation] || r.relation), edu: d(mm.education), occ: d(mm.occupation), mar: d(mm.marital_status), mob: d(mobOf(mm)) }; };
   const availFull = BOTTOM - (T1 + HEAD_H), BAND = 30; let rh = ROW_H; if (rows.length * ROW_H <= availFull - BAND - 6) rh = Math.min(12, (availFull - BAND - 6) / rows.length);
   const fs = Math.min(10.5, 8 + (rh - ROW_H) * .55);
+  // every word must be visible: size every column to its longest value (shrinking the font only if the page is too narrow), then spread the spare width so the table stays justified edge to edge
+  const allV = rows.map((r, i) => cell(r, i)); let tfs = fs;
+  const needW = (c, f) => { let w = 6; for (const v of allV.map(x => x[c.id]).concat([c.t])) while (m.split(String(v), f, true, w).length > 1 && w < 140) w += .5; return w + 3.5; };
+  let nd; for (;;) { nd = COLS.map(c => needW(c, tfs)); if (nd.reduce((a, b) => a + b, 0) <= 289 || tfs <= 5.6) break; tfs -= .3; }
+  { const sn = nd.reduce((a, b) => a + b, 0), dw = COLS.map(c => c.w), sd = dw.reduce((a, b) => a + b, 0); COLS.forEach((c, i) => { c.w = sn <= 289 ? nd[i] + (289 - sn) * dw[i] / sd : nd[i] * 289 / sn; }); }
+  const hfs = Math.min(8, tfs), lh = tfs * .3528 * 1.18; tfsH = () => hfs;
   let cur = S, y = T1, first = true; tableHead(cur, y); y += HEAD_H;
   rows.forEach((r, i) => {
     if (y + rh > BOTTOM) { footer(cur); cur = mk(); base(cur, false); y = T2; tableHead(cur, y); y += HEAD_H; first = false; }
     const vals = cell(r, i); let x = 4;
     COLS.forEach(c => { R(cur, x, y, c.w, rh, { fill: i % 2 ? th.soft : WH, stroke: GO, lw: .2 });
-      T(cur, c.al === 'c' ? x + c.w / 2 : x + 2, y + rh / 2 + fs * .127, m.fit(vals[c.id], fs, true, c.w - 4), { size: fs, bold: true, color: [10, 10, 10], align: c.al === 'c' ? 'center' : 'left' }); x += c.w; });
+      { const ls = m.split(String(vals[c.id]), tfs, true, c.w - 3).slice(0, 3); ls.forEach((t2, k) => T(cur, x + c.w / 2, y + rh / 2 - (ls.length - 1) * lh / 2 + k * lh + tfs * .127, t2, { size: tfs, bold: true, color: [10, 10, 10], align: 'center' })); } x += c.w; });
     y += rh;
   });
   // summary band under the table (uses the free space): family summary, emergency contact, signatures

@@ -19,8 +19,21 @@ export async function render(main) {
     f.descr ? h('p', { class: 'ic-body' }, f.descr) : null, mine[f.id] ? h('div', { class: 'muted s' }, '✔ You answered on ' + new Date(mine[f.id].created_at).toLocaleDateString('en-IN')) : null,
     h('div', { class: 'chips' }, !ro && isOpen(f) ? h('button', { class: 'btn sm', onclick: () => fill(f) }, mine[f.id] ? '✏️ Change my answers' : '📝 Fill form') : null,
       appr ? h('button', { class: 'btn alt sm', onclick: () => responses(f) }, '📊 Answers') : null, appr ? h('button', { class: 'btn alt sm', onclick: () => build(f) }, '✏️ Edit') : null,
+      appr ? h('button', { class: 'btn alt sm', onclick: () => pubLink(f) }, f.public_token ? '🔗 Public link' : '🔗 Share link') : null,
       appr ? h('button', { class: 'btn alt sm', onclick: async () => { const { error } = await sb.rpc('form_set_status', { p_id: f.id, p_status: f.status === 'open' ? 'closed' : 'open' }); if (error) return toast(friendly(error)); load(); } }, f.status === 'open' ? '🔒 Close' : '↺ Reopen') : null,
       appr ? h('button', { class: 'btn alt sm', onclick: async () => { if (!confirm('Delete this form and ALL its answers?')) return; const { error } = await sb.rpc('form_delete', { p_id: f.id }); if (error) return toast(friendly(error)); toast('Deleted'); load(); } }, '🗑') : null))) : [h('div', { class: 'card muted' }, 'No forms yet.' + (appr ? ' Tap “+ New form” to build one.' : '')) ]));
+
+  const pubLink = f => {
+    const url = () => location.origin + location.pathname.replace(/[^/]*$/, '') + '#f/' + f.public_token;
+    const draw2 = () => box.replaceChildren(h('div', { class: 'card' }, h('h3', {}, '🔗 Public link — ' + f.title),
+      f.public_token ? h('div', {}, h('p', { class: 'muted s' }, 'Anyone with this link can answer without signing in. Switch it off any time.'), h('input', { readonly: true, value: url(), onfocus: e => e.target.select() }),
+        h('div', { class: 'chips' }, h('button', { class: 'btn sm', onclick: async () => { try { await navigator.clipboard.writeText(url()); toast('Link copied'); } catch { toast('Select the link and copy it'); } } }, '📋 Copy'),
+          h('a', { class: 'btn alt sm', href: 'https://wa.me/?text=' + encodeURIComponent(f.title + ' — ' + url()), target: '_blank', rel: 'noopener' }, '💬 WhatsApp'),
+          h('button', { class: 'btn alt sm', onclick: async () => { const r = await sb.rpc('form_public_link', { p_id: f.id, p_on: false }); if (r.error) return toast(friendly(r.error)); f.public_token = null; draw2(); load(); } }, '⛔ Switch off')))
+        : h('div', {}, h('p', { class: 'muted s' }, 'Create a link that works without login. Answers appear in Answers with the name and mobile typed by the person.'), h('button', { class: 'btn', onclick: async () => { const r = await sb.rpc('form_public_link', { p_id: f.id, p_on: true }); if (r.error) return toast(friendly(r.error)); f.public_token = r.data; draw2(); load(); } }, 'Create public link')),
+      h('button', { class: 'btn alt', onclick: () => box.replaceChildren() }, 'Close')));
+    draw2(); box.scrollIntoView({ behavior: 'smooth' });
+  };
 
   const fill = async f => {
     const { data } = await sb.from('form_responses').select('answers').eq('form_id', f.id).eq('user_id', me).maybeSingle(), old = (data && data.answers) || {}, E = {};
@@ -36,8 +49,9 @@ export async function render(main) {
   };
 
   const responses = async f => {
-    const { data, error } = await sb.from('form_responses').select('*').eq('form_id', f.id).order('created_at'); if (error) return toast(friendly(error));
-    const cols = ['Name', 'Date', ...f.fields.map(q => q.label)], rows = (data || []).map(r => [r.name, new Date(r.created_at).toLocaleString('en-IN'), ...f.fields.map(q => q.type === 'checkbox' ? (r.answers[q.k] === 'true' ? 'Yes' : 'No') : r.answers[q.k] || '')]);
+    const [A, B] = await Promise.all([sb.from('form_responses').select('*').eq('form_id', f.id), sb.from('form_public_responses').select('*').eq('form_id', f.id)]); const error = A.error || B.error; if (error) return toast(friendly(error));
+    const data = [...(A.data || []).map(r => ({ ...r, phone: '', src: 'Member' })), ...(B.data || []).map(r => ({ ...r, src: 'Public link' }))].sort((x, y) => x.created_at < y.created_at ? -1 : 1);
+    const cols = ['Name', 'Mobile', 'Source', 'Date', ...f.fields.map(q => q.label)], rows = (data || []).map(r => [r.name, r.phone || '', r.src, new Date(r.created_at).toLocaleString('en-IN'), ...f.fields.map(q => q.type === 'checkbox' ? (r.answers[q.k] === 'true' ? 'Yes' : 'No') : r.answers[q.k] || '')]);
     box.replaceChildren(h('div', { class: 'card' }, h('h3', {}, f.title + ' — ' + rows.length + ' answer' + (rows.length === 1 ? '' : 's')),
       h('div', { class: 'chips' }, rows.length ? h('button', { class: 'btn sm', onclick: () => save(f.title.replace(/[^\w]+/g, '-') + '.csv', csv(cols, rows)) }, '⬇ Download (Excel)') : null, h('button', { class: 'btn alt sm', onclick: () => box.replaceChildren() }, 'Close')),
       rows.length ? h('div', { style: 'overflow:auto' }, h('table', { class: 'tbl' }, h('thead', {}, h('tr', {}, cols.map(c => h('th', {}, c)))), h('tbody', {}, rows.map(r => h('tr', {}, r.map(c => h('td', {}, c))))))) : h('p', { class: 'muted' }, 'No answers yet.')));
