@@ -51,7 +51,7 @@ export function memberForm(init = {}, { fixedRelation = null, ctx = null } = {})
   const sfind = h('button', { type: 'button', class: 'btn alt sm', onclick: async () => {
     if (!sid.value.trim()) { spM = ''; sst.textContent = ''; return; }
     const { data } = await sb.rpc('member_lookup', { p_code: sid.value });
-    if (data && data.found) { spM = data.id; spn.value = data.name; sst.textContent = '✔ ' + data.name + ' · Family ' + data.family_code + ' · ' + data.city; sst.style.color = '#1b7f4b'; }
+    if (data && data.found) { spM = data.id; spn.value = data.name; sst.textContent = '✔ ' + data.name + ' · Family ' + data.family_code + ' · ' + data.city + (gender.value === 'female' && ['daughter', 'sister', 'granddaughter', 'great-granddaughter'].includes(fixedRelation || rel.value) && mar.value === 'Married' ? ' — she will move to this family\'s card when an admin saves / approves' : ''); sst.style.color = '#1b7f4b'; }
     else { spM = ''; sst.textContent = '✖ No member with this ID — you can still type the name below'; sst.style.color = '#b3261e'; } } }, '🔍 Find');
   sid.addEventListener('input', () => { spM = ''; sst.textContent = ''; });
   const sidWrap = h('div', { hidden: true }, h('label', {}, 'Husband / wife Member ID (if registered in Chhipa One) · पति/पत्नी का आईडी'), h('div', { style: 'display:flex;gap:8px' }, sid, sfind), sst);

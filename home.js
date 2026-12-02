@@ -6,7 +6,7 @@ import { SECTION_ORDER } from './nav.js';
 import { bannerStrip, communityOf, bn, VISION } from './banner.js';
 import { logoImg, brandName, brandSub, brand } from './brand.js';
 
-const APP_VERSION = 'v38 · All India theme, family merge, booklet PDF, fixes';
+const APP_VERSION = 'v39 · Married daughter moves to husband family';
 const tile = (href, en, hindi, soon, badge) =>
   h(soon ? 'div' : 'a', { class: 'tile' + (soon ? ' soon' : ''), href: soon ? null : href },
     h('span', { class: 'en' }, en), h('span', { class: 'hi' }, lang.v === 'ur' ? (UR[en] || hindi) : hindi), soon ? h('span', { class: 'tag' }, 'Coming in Phase ' + soon) : null, badge ? h('span', { class: 'badge' }, String(badge)) : null);

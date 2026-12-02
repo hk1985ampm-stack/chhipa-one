@@ -43,6 +43,7 @@ export async function render(main, id) {
     }
   };
   const live = r => r.is_active && r.members.status === 'active' && !r.members.removed_at;
+  const DTR = ['daughter', 'sister', 'granddaughter', 'great-granddaughter'];
   const active = rows.filter(live).length;
   const names = Object.fromEntries(rows.map(r => [r.members.id, r.members.full_name]));
   const mids = rows.map(r => r.members.id);
@@ -61,6 +62,7 @@ export async function render(main, id) {
     spIds.length ? sb.rpc('member_brief', { p_ids: spIds }) : { data: [] }, offline ? { data: [] } : sb.rpc('family_descendants', { p_family: id })]);
   const desc = dsc.data || [];
   const marriedOut = mo.data || [], ancestors = anc.data || [], chain = chn.data || [], brief = Object.fromEntries((sbr.data || []).map(x => [x.id, x]));
+  const moveRows = (isApprover() && !offline && fam.status === 'approved' && !fam.removed_at) ? rows.filter(r => live(r) && r.members.gender === 'female' && r.members.marital_status === 'Married' && DTR.includes(r.relation) && r.members.spouse_member && brief[r.members.spouse_member] && brief[r.members.spouse_member].family_id && brief[r.members.spouse_member].family_id !== id) : [];
   const bfam = {};
   await Promise.all(rows.filter(r => live(r) && ['daughter-in-law', 'spouse'].includes(r.relation) && r.members.birth_family_id && r.members.birth_family_id !== id).map(async r => { const { data } = await sb.rpc('member_birth_family', { p_member: r.members.id }); if (data && data[0]) bfam[r.members.id] = data[0]; }));
   const ST = { married: 'Wife/Husband of', separated: 'Separated from', divorced: 'Divorced from', widowed: 'Widow/er of' };
@@ -332,6 +334,8 @@ export async function render(main, id) {
     fam.removed_at ? h('div', { class: 'card dupwarn' }, h('b', {}, 'This family was removed.'), h('p', { class: 'muted' }, fam.removed_reason || ''), h('div', { class: 'actions-card' }, isApprover() ? h('button', { class: 'btn', onclick: () => run(sb.rpc('family_restore', { p_id: id }), 'Family restored') }, 'Restore family') : null, isSuper ? h('button', { class: 'btn bad', onclick: purgeFam }, 'Delete permanently') : null)) : null,
     headGone ? h('div', { class: 'card dupwarn' }, h('b', {}, 'The family head has passed away.'), h('p', { class: 'muted' }, 'Choose the new head (the wife is suggested).'), h('button', { class: 'btn', onclick: headForm }, 'Choose new head')) : null,
     actions, box,
+    moveRows.length ? h('div', { class: 'card dupwarn' }, h('b', {}, '👰 Married daughter(s) still in this family'), h('p', { class: 'muted' }, 'Their husband\'s Member ID is linked to another family. Move each to the husband\'s family card:'),
+      moveRows.map(r => { const b = brief[r.members.spouse_member]; return h('div', { class: 'item' }, h('span', {}, h('b', {}, r.members.full_name), ' → ', b.full_name + ' · Family ' + b.family_code), h('button', { class: 'btn sm', onclick: async e => { e.target.disabled = true; const { data, error } = await sb.rpc('member_marry_move', { p_member: r.members.id }); if (error || !data) { e.target.disabled = false; return toast(error ? friendly(error) : 'Cannot move automatically — use the Marriage life event'); } toast('Moved to ' + b.family_code); reload(); } }, 'Move now')); })) : null,
     h('h3', {}, 'Members · सदस्य'),
     ...rows.map(r => { const m = r.members, hist = !live(r), gone = !!m.removed_at, adm = isApprover() && !offline, medit = (adm || canRequest || ownOpen) && !gone;
       return h('div', { class: 'card mem' + (hist ? ' grey' : '') },
