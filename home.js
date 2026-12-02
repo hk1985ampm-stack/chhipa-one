@@ -6,15 +6,15 @@ import { SECTION_ORDER } from './nav.js';
 import { bannerStrip, communityOf, bn, VISION } from './banner.js';
 import { logoImg, brandName, brandSub, brand } from './brand.js';
 
-const APP_VERSION = 'v35 · Spouse links, family tree v2, new looks & sign-in art';
+const APP_VERSION = 'v36 · Directories, Employment, Form Builder, staff QR verify, design-style looks';
 const tile = (href, en, hindi, soon, badge) =>
   h(soon ? 'div' : 'a', { class: 'tile' + (soon ? ' soon' : ''), href: soon ? null : href },
     h('span', { class: 'en' }, en), h('span', { class: 'hi' }, lang.v === 'ur' ? (UR[en] || hindi) : hindi), soon ? h('span', { class: 'tag' }, 'Coming in Phase ' + soon) : null, badge ? h('span', { class: 'badge' }, String(badge)) : null);
 
 
 const LIVE = sup => [['👨‍👩‍👧', '#1b3a8a', 'Family Records', 'परिवार रिकॉर्ड', '#registry'], ['➕', '#2b8a3e', 'Add Family', 'परिवार जोड़ें', '#add'], ['💍', '#d6336c', 'Matrimony', 'वैवाहिक', '#matrimony'], ['🤲', '#f08c00', 'Welfare & Charity', 'कल्याण', '#donations'],
-  ['📅', '#2f9e44', 'News & Events', 'समाचार', '#announce'], ['📊', '#1c7ed6', 'Reports & Analytics', 'रिपोर्ट', '#reports'], ['📷', '#7048e8', 'Scan QR', 'क्यू आर स्कैन', '#scan'], ...(sup ? [['🏛', '#0c8599', 'Communities & Trust', 'समुदाय व ट्रस्ट', '#communities']] : []), ['⚙️', '#0b2459', 'Settings', 'सेटिंग', '#appsettings']];
-const SOON = ['🎓 Education', '💼 Business Directory', '⚖️ Sulah Committee', '📁 Document Centre', '📍 City & Area Directory'];
+  ['📅', '#2f9e44', 'News & Events', 'समाचार', '#announce'], ['📊', '#1c7ed6', 'Reports & Analytics', 'रिपोर्ट', '#reports'], ['🎓', '#e8590c', 'Education', 'शिक्षा', '#education'], ['💼', '#5f3dc4', 'Business Directory', 'व्यवसाय', '#business'], ['📍', '#c2255c', 'City & Area', 'शहर व क्षेत्र', '#area'], ['🧑‍💼', '#1098ad', 'Employment', 'रोज़गार', '#jobs'], ['📝', '#364fc7', 'Forms', 'फ़ॉर्म', '#forms'], ['📷', '#7048e8', 'Scan QR', 'क्यू आर स्कैन', '#scan'], ...(sup ? [['🏛', '#0c8599', 'Communities & Trust', 'समुदाय व ट्रस्ट', '#communities']] : []), ['⚙️', '#0b2459', 'Settings', 'सेटिंग', '#appsettings']];
+const SOON = ['⚖️ Sulah Committee', '📁 Document Centre', '📊 Survey / Parivar Ganana'];
 const mainMenu = (sup, ro) => h('div', {}, h('div', { class: 'mmenu' }, LIVE(sup).filter(x => !(ro && x[4] === '#add')).map(([ic, col, en, hd, href]) => h('a', { class: 'mm', href }, h('span', { class: 'mi', style: 'background:' + col }, ic), en, h('small', {}, hd)))),
   h('details', { class: 'soonbox' }, h('summary', {}, '🚧 Coming soon (' + SOON.length + ')'), h('div', { class: 'soonchips' }, SOON.map(t => h('span', { class: 'chip' }, t)))));
 const cnt = q => q.then(x => x.count ?? '–').catch(() => '–');
@@ -33,7 +33,7 @@ const vision = () => h('section', { class: 'vis' }, h('b', {}, '🌟 Our Vision'
 
 async function fileCheck() {
   const miss = [];
-  for (const f of ['auth.js', 'profile.js', 'inbox.js', 'settings.js', 'appsettings.js', 'decorate.js', 'ui.js', 'nav.js', 'dashboard.js', 'matrimony.js', 'recipients.js', 'banner.js', 'crop.js', 'verify.js', 'modern.css']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) miss.push(f); } catch {} }
+  for (const f of ['auth.js', 'profile.js', 'inbox.js', 'settings.js', 'appsettings.js', 'decorate.js', 'ui.js', 'nav.js', 'dashboard.js', 'matrimony.js', 'recipients.js', 'banner.js', 'crop.js', 'verify.js', 'modern.css', 'directory.js', 'jobs.js', 'forms.js', 'emoji.js', 'artworks.js']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) miss.push(f); } catch {} }
   try { const t = await (await fetch('app.js', { cache: 'no-cache' })).text(); if (!t.includes('appsettings')) miss.push('app.js (old copy)'); } catch {}
   return miss;
 }
@@ -53,7 +53,8 @@ export async function render(main) {
       appr ? tile('#inbox', 'Requests Inbox', 'अनुरोध इनबॉक्स', false, inb) : null,
       appr ? tile('#registry/removed', 'Removed Entries', 'हटाई गई प्रविष्टियाँ') : null]],
     ['welfare', ['💚 ', hi('Welfare', 'कल्याण')], [isStateOrSuper() ? tile('#donations', 'Annual Donation', 'वार्षिक चंदा') : null, tile('#zakat', 'Zakat Calculator', 'ज़कात कैलकुलेटर')]],
-    ['settings', ['⚙️ ', hi('App Settings', 'ऐप सेटिंग')], [tile('#appsettings', 'Theme, Font & Buttons', 'थीम, फ़ॉन्ट, बटन'), tile('#profile', 'My Profile & Photo', 'मेरी प्रोफ़ाइल')]],
+    ['directory', ['🗂 ', hi('Directories & Jobs', 'निर्देशिका व रोज़गार')], [tile('#education', 'Education', 'शिक्षा'), tile('#business', 'Business Directory', 'व्यवसाय निर्देशिका'), tile('#area', 'City & Area Directory', 'शहर व क्षेत्र'), tile('#jobs', 'Employment', 'रोज़गार'), tile('#jobs/seekers', 'Job Seekers', 'नौकरी तलाश'), tile('#forms', appr ? 'Form Builder & Forms' : 'Forms', 'फ़ॉर्म')]],
+    ['settings', ['⚙️ ', hi('App Settings', 'ऐप सेटिंग')], [tile('#appsettings', 'Theme, Font & Buttons', 'थीम, फ़ॉन्ट, बटन'), sup ? tile('#banners', 'Logos, Banners & App icon', 'लोगो, बैनर, आइकन') : null, tile('#profile', 'My Profile & Photo', 'मेरी प्रोफ़ाइल')]],
     ['matrimony', ['💍 ', hi('Matrimony', 'वैवाहिक')], [tile('#matrimony', 'Browse Profiles', 'प्रोफ़ाइल देखें'), !state.profile.read_only ? tile('#matrimony/add', 'List a Member', 'सदस्य जोड़ें') : null, appr ? tile('#matrimony/manage', 'Manage & Approve', 'प्रबंधन') : null, appr ? tile('#matrimony/rishta', 'Rishta Centre', 'रिश्ता केंद्र') : null, appr ? tile('#matrimony/import', 'Import Old Data', 'पुराना डेटा') : null]],
     ['community', ['🤝 ', hi('Community', 'समुदाय')], [tile('#announce', 'Announcements', 'घोषणाएँ'), tile('#cevents', 'Events', 'कार्यक्रम'), tile('#meetings', 'Meetings', 'बैठक'), tile('#sevaks', 'Sevaks', 'सेवक')]],
     ...(appr ? [['office', ['🏢 ', hi('Office', 'कार्यालय')], [

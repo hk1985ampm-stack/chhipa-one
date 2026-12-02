@@ -8,6 +8,7 @@ import { applySettings, syncSocietyLook } from './settings.js';
 import { pullToRefresh } from './ui.js';
 import { openDrawer, drawerHooks } from './nav.js';
 import { startDecorate } from './decorate.js';
+import { startEmoji } from './emoji.js';
 import { sb, h, hi, state, toast, ROLE_LABEL, loadOptions, myLocations } from './core.js';
 import { loadCustomFields } from './customfields.js';
 
@@ -49,7 +50,12 @@ const ROUTES = {
   dashboard: () => import('./dashboard.js'),
   completeness: () => import('./completeness.js'),
   inbox: () => import('./inbox.js'),
-  matrimony: () => import('./matrimony.js')
+  matrimony: () => import('./matrimony.js'),
+  business: () => import('./directory.js').then(m => ({ render: (a, b) => m.render(a, b, 'business') })),
+  education: () => import('./directory.js').then(m => ({ render: (a, b) => m.render(a, b, 'education') })),
+  area: () => import('./directory.js').then(m => ({ render: (a, b) => m.render(a, b, 'area') })),
+  jobs: () => import('./jobs.js'),
+  forms: () => import('./forms.js')
 };
 const root = document.getElementById('app');
 
@@ -100,8 +106,8 @@ async function render() {
       h('button', { onclick: () => { setLang(nextLang()); render(); }, title: 'Language' }, LANGS.find(l => l[0] === lang.v)[1]),
       h('button', { onclick: () => sb.auth.signOut() }, hi('Sign out', 'साइन आउट')))
     : h('header', { class: 'bar homebar' }, logoImg(46), h('div', { class: 'ttl' }, h('h1', {}, 'Chhipa ', h('em', {}, 'One')), h('small', {}, brandSub() || 'A Community Connected. A Future United.')), sq, bell, avatar);
-  const NAV = [['', '🏠', 'Home'], ['registry', '👥', 'Members'], ro ? null : ['add', '➕', 'Add Family'], ['matrimony', '💍', 'Matrimony'], ['donations', '🤲', 'Welfare'], ['announce', '📅', 'News & Events'], ['reports', '📊', 'Reports'], sup ? ['communities', '🏛', 'Communities & Trust'] : null, ['dashboard', '📈', 'Dashboard'], ['appsettings', '⚙️', 'Settings']].filter(Boolean);
-  const SN = [['🎓', 'Education'], ['💼', 'Business'], ['📁', 'Documents'], ['📍', 'City directory']];
+  const NAV = [['', '🏠', 'Home'], ['registry', '👥', 'Members'], ro ? null : ['add', '➕', 'Add Family'], ['matrimony', '💍', 'Matrimony'], ['donations', '🤲', 'Welfare'], ['announce', '📅', 'News & Events'], ['education', '🎓', 'Education'], ['business', '💼', 'Business Directory'], ['area', '📍', 'City & Area'], ['jobs', '🧑‍💼', 'Employment'], ['forms', '📝', 'Forms'], ['reports', '📊', 'Reports'], sup ? ['communities', '🏛', 'Communities & Trust'] : null, ['dashboard', '📈', 'Dashboard'], ['appsettings', '⚙️', 'Settings']].filter(Boolean);
+  const SN = [['📁', 'Documents'], ['📊', 'Survey']];
   const side = h('aside', { class: 'sidebar noprint' }, ...NAV.map(([r, i, t]) => h('a', { href: '#' + r, class: route === r ? 'on' : '' }, h('span', { class: 'ic' }, i), h('b', {}, t))),
     h('details', { class: 'sn' }, h('summary', {}, '🚧 Coming soon'), SN.map(([i, t]) => h('span', { class: 'soon', onclick: () => toast(t + ' is coming soon') }, h('span', { class: 'ic' }, i), h('b', {}, t)))),
     h('a', { class: 'lo', href: '#', onclick: e => { e.preventDefault(); sb.auth.signOut(); } }, h('span', { class: 'ic' }, '⏻'), h('b', {}, 'Logout')));
@@ -153,6 +159,6 @@ sb.auth.onAuthStateChange((ev, session) => {
   curUid = uid; boot(session);
 });
 addEventListener('hashchange', () => { if (/^#(register|verify)\//.test(location.hash)) return boot(null); state.profile && render(); });
-applySettings(); startDecorate(); syncSocietyLook();
+applySettings(); startDecorate(); startEmoji(); syncSocietyLook();
 setTimeout(() => pullToRefresh(() => (typeof render === 'function' ? render() : location.reload())), 0);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

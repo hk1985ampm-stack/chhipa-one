@@ -15,7 +15,8 @@ export const logoUrl = p => p ? sb.storage.from('branding').getPublicUrl(p).data
 export const brandName = () => (brand.data && brand.data.name) || 'Chhipa Jamat Barar Welfare Society';
 export const brandSub = () => (brand.data && (brand.data.tagline || brand.data.short_name)) || '';
 // round logo (falls back to the society stamp that ships with the app)
-export const logoImg = (size = 44) => h('img', { class: 'logo', src: (brand.data && logoUrl(brand.data.logo_path)) || 'stamp.png', alt: 'logo', style: `width:${size}px;height:${size}px` });
+const appLogo = () => { try { return JSON.parse(localStorage.getItem('chhipa_banner') || '{}').app_logo || ''; } catch { return ''; } };
+export const logoImg = (size = 44) => h('img', { class: 'logo', src: logoUrl(appLogo()) || (brand.data && logoUrl(brand.data.logo_path)) || 'stamp.png', alt: 'logo', style: `width:${size}px;height:${size}px` });
 
 // Resize a picked logo to a 256px square PNG (keeps transparency, ~20-60 KB).
 export function squareLogo(file) {

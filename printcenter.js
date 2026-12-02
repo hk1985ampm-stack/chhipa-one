@@ -31,7 +31,7 @@ export async function render(main) {
   drawPrev();
   const setup = h('details', { class: 'card' }, h('summary', {}, hi('Letterhead & colours', 'लेटरहेड और रंग')), prev,
     h('div', { class: 'row' }, h('div', {}, h('label', {}, 'Colour theme'), theme), h('div', {}, h('label', {}, 'Footer line'), foot)),
-    h('div', { class: 'chips' }, chk('logo', 'Logo'), chk('tag', 'Sub-title'), chk('addr', 'Address'), chk('phone', 'Phone'), chk('reg', 'Registration no.')),
+    h('div', { class: 'chips' }, chk('logo', 'Logo'), chk('ai', 'All India logo & banner'), chk('tag', 'Sub-title'), chk('addr', 'Address'), chk('phone', 'Phone'), chk('reg', 'Registration no.')),
     h('p', { class: 'muted s' }, 'Name, logo, address, phone and registration number come from Communities & Trust → Logo & Label. Choices here are remembered on this device.'));
 
   // ---- family documents

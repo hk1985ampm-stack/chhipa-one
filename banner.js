@@ -7,8 +7,11 @@ export const bn = { data: null };
 try { bn.data = JSON.parse(localStorage.getItem('chhipa_banner')); } catch {}
 export async function loadBanner() {
   try { const { data, error } = await sb.rpc('app_setting_get', { p_key: 'banner' }); if (!error) { bn.data = data || {}; localStorage.setItem('chhipa_banner', JSON.stringify(bn.data)); } } catch {}
-  return bn.data || {};
+  applyAppIcon(); return bn.data || {};
 }
+// uploaded app icon becomes the browser tab icon and the iOS home-screen icon (installed Android icons come from the manifest: re-install to update)
+export function applyAppIcon() { try { const d = bn.data || JSON.parse(localStorage.getItem('chhipa_banner') || '{}'); if (!d.app_icon) return; const u = logoUrl(d.app_icon);
+  [['icon', ''], ['apple-touch-icon', '']].forEach(([rel]) => { let l = document.querySelector(`link[rel="${rel}"]`); if (!l) { l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); } l.href = u; }); } catch {} }
 const _c = {};
 // the community a banner should show: given id, else the signed-in person's own location's community, else the main society
 export async function communityOf(cid) {
@@ -44,8 +47,8 @@ export async function localBannerData(cid) { const c = await communityOf(cid); r
 async function up(blob, ext) { const path = 'bn-' + Date.now() + Math.floor(Math.random() * 999) + '.' + ext, { error } = await sb.storage.from('branding').upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false }); if (error) throw error; return path; }
 export const FONTS_PDF = { helvetica: 'Sans (Helvetica)', times: 'Serif (Times)', courier: 'Typewriter (Courier)' };
 export const bannerFont = () => (bn.data && FONTS_PDF[bn.data.font] ? bn.data.font : 'helvetica');
-export const HINT = { ai_banner: 'Wide banner · 1200 × 200 px (6 : 1) · JPG or PNG · under 300 KB', allindia: 'Round logo · 256 × 256 px · transparent PNG', banner_path: 'Wide banner · 1200 × 200 px (6 : 1) · JPG or PNG · under 300 KB', logo_path: 'Round logo · 256 × 256 px · transparent PNG', seal_path: 'Seal / stamp · 400 × 400 px · transparent PNG', hero: 'Photo · 1000 × 500 px (2 : 1) · JPG' };
-const O = { ai_banner: { aspect: 6, out: 1200, quality: .9, title: 'All India banner (wide)' }, allindia: { aspect: 1, out: 256, type: 'image/png', title: 'All India logo', round: true }, banner_path: { aspect: 6, out: 1200, quality: .9, title: 'Local banner (wide)' }, logo_path: { aspect: 1, out: 256, type: 'image/png', title: 'Logo (round)', round: true }, seal_path: { aspect: 1, out: 400, type: 'image/png', title: 'Seal / stamp' } };
+export const HINT = { ai_banner: 'Wide banner · 1200 × 200 px (6 : 1) · JPG or PNG · under 300 KB', allindia: 'Round logo · 256 × 256 px · transparent PNG', banner_path: 'Wide banner · 1200 × 200 px (6 : 1) · JPG or PNG · under 300 KB', logo_path: 'Round logo · 256 × 256 px · transparent PNG', seal_path: 'Seal / stamp · 400 × 400 px · transparent PNG', hero: 'Photo · 1000 × 500 px (2 : 1) · JPG', app_icon: 'Square icon · 512 × 512 px · PNG', app_logo: 'Logo · 256 × 256 px · transparent PNG' };
+const O = { app_icon: { aspect: 1, out: 512, type: 'image/png', title: 'App icon' }, app_logo: { aspect: 1, out: 256, type: 'image/png', title: 'App logo' }, ai_banner: { aspect: 6, out: 1200, quality: .9, title: 'All India banner (wide)' }, allindia: { aspect: 1, out: 256, type: 'image/png', title: 'All India logo', round: true }, banner_path: { aspect: 6, out: 1200, quality: .9, title: 'Local banner (wide)' }, logo_path: { aspect: 1, out: 256, type: 'image/png', title: 'Logo (round)', round: true }, seal_path: { aspect: 1, out: 400, type: 'image/png', title: 'Seal / stamp' } };
 // Quick upload panel (Super Admin) shown on the card pages: separate buttons for banner, logo and seal, each with its recommended size on hover.
 export async function brandingPanel() {
   if (!state.profile || state.profile.role !== 'super_admin') return h('div');
@@ -95,10 +98,13 @@ export async function render(main) {
   const draw = async () => { prev.replaceChildren(bannerStrip(await communityOf(null)),
     box('All India Chhipa Jamat banner (wide)', 'ai_banner', { aspect: 6, out: 1200, quality: .9, title: 'All India banner (wide)' }, 'Fixed top banner on every ID card, Family card and print. Use a wide image (6:1).'),
     box('All India Chhipa Jamat logo (round)', 'allindia', { aspect: 1, out: 256, type: 'image/png', title: 'All India logo', round: true }, 'Shown on the right of the app banner and in headers.', 'width:80px;height:80px;border-radius:50%;object-fit:contain;display:block;margin:8px 0'),
+    box('App icon (browser tab & phone home screen)', 'app_icon', O.app_icon, 'Square picture used as the app icon. Installed phone icons update when the app is installed again.', 'width:80px;height:80px;border-radius:18px;object-fit:cover;display:block;margin:8px 0'),
+    box('App logo (app header & sign-in page)', 'app_logo', O.app_logo, 'Overrides the community logo shown in the app header and on the sign-in page. Leave empty to use the community logo.', 'width:80px;height:80px;border-radius:50%;object-fit:contain;display:block;margin:8px 0'),
     box('Home welcome photo (optional)', 'hero', { aspect: 2, out: 1000, quality: .82, title: 'Welcome photo' }, 'Photo on the right of the Welcome banner on Home (for example the masjid).'),
     h('div', { class: 'card' }, h('b', {}, 'Local society / trust banner, logo & seal'), h('p', { class: 'muted s' }, 'These now live inside each community: Communities & Trust → open the community → Logo & Label.'), h('a', { class: 'btn alt sm', href: '#communities' }, 'Open Communities & Trust'))); };
-  main.append(h('h2', {}, 'Banners & Logos'), h('p', { class: 'muted s' }, 'Every upload opens a cropper so the image fits its spot. You can replace or remove any image.'),
+  main.append(h('h2', {}, '🏷 Logos, Banners & App icon'), h('p', { class: 'muted s' }, 'Every upload opens a cropper so the image fits its spot. You can replace or remove any image.'),
     h('div', { class: 'card' }, h('label', {}, 'All India text heading (used when no banner image)'), title, h('label', {}, 'Font for text headings on cards and prints'), fontSel, h('label', {}, 'Home "Our Vision" text'), vis,
       h('div', { class: 'actions' }, h('button', { class: 'btn', onclick: () => { cur.title = title.value.trim(); cur.font = fontSel.value; if (cur.font === 'helvetica') delete cur.font; cur.vision = vis.value.trim(); if (!cur.title) delete cur.title; if (!cur.vision) delete cur.vision; save(); } }, 'Save text'))), prev);
   await draw();
 }
+applyAppIcon();

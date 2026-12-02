@@ -234,6 +234,14 @@ export async function render(main, id) {
   const purgeFam = () => { if (ask('This deletes the family and its members FOREVER.\nType DELETE to confirm') === 'DELETE') sb.rpc('purge_family', { p_id: id, p_confirm: 'DELETE' }).then(({ error }) => error ? toast(friendly(error)) : (toast('Deleted permanently'), location.hash = 'registry')); };
   const removeMem = m => { const r = ask('Why remove ' + m.full_name + '?'); if (r) run(sb.rpc('member_remove', { p_id: m.id, p_reason: r }), 'Member removed'); };
   const purgeMem = m => { if (ask('Delete ' + m.full_name + ' FOREVER?\nType DELETE to confirm') === 'DELETE') run(sb.rpc('purge_member', { p_id: m.id, p_confirm: 'DELETE' }), 'Deleted permanently'); };
+  function emergencyForm() {
+    const hm = (rows.find(r => r.relation === 'head') || {}).members || {};
+    const en = h('input', { value: fam.emergency_name || '', placeholder: 'Name (default: ' + (hm.full_name || 'head') + ')' }), er2 = h('input', { value: fam.emergency_rel || '', placeholder: 'Relation (e.g. Brother, Uncle)' }), ep = h('input', { type: 'tel', maxlength: 10, value: fam.emergency_phone || '', placeholder: 'Mobile (10 digits)' });
+    card('🚑 Emergency contact · आपातकालीन संपर्क', h('p', { class: 'muted' }, 'Printed on the Family Card and on the back of every member ID card of this family. Leave blank to use the head of family.'), field('Name', en), field('Relation', er2), field('Mobile', ep),
+      bar(sub('Save', async b => { const ph = ep.value.replace(/\D/g, ''); if (ph && ph.length !== 10) return toast('Mobile must be 10 digits'); b.disabled = true;
+        const { data, error } = await sb.from('families').update({ emergency_name: en.value.trim() || null, emergency_rel: er2.value.trim() || null, emergency_phone: ph || null }).eq('id', id).select('id');
+        error || !(data || []).length ? (b.disabled = false, toast(error ? friendly(error) : 'Could not save — reload and try again')) : (toast('Emergency contact saved'), reload()); })));
+  }
   function ancForm(a) {
     const nm = h('input', { value: a ? a.name : '', placeholder: 'Name' }), rl = h('input', { value: a ? a.relation : '', placeholder: 'Relation (e.g. Grandfather, Great-grandfather)' });
     const lv = h('select', {}, [[1, 'Parents’ generation'], [2, 'Grandparents’ generation'], [3, 'Great-grandparents'], [4, '4th generation up']].map(([v, t]) => h('option', { value: v, selected: a ? a.level === v : v === 2 }, t)));
@@ -289,7 +297,7 @@ export async function render(main, id) {
     bannerStrip(await communityOf(fam.locations.community_id), { sub: [fam.locations.city, fam.locations.state].filter(Boolean).join(', ') }),
     heroCard(),
     infoGrid(),
-    canEdit ? h('div', { class: 'card actions-card' }, h('button', { class: 'btn alt', onclick: editFam }, 'Edit details'), h('button', { class: 'btn', onclick: addMember }, '+ Add member'), h('button', { class: 'btn alt', onclick: headForm }, 'Change head')) : null,
+    canEdit ? h('div', { class: 'card actions-card' }, h('button', { class: 'btn alt', onclick: editFam }, 'Edit details'), h('button', { class: 'btn', onclick: addMember }, '+ Add member'), h('button', { class: 'btn alt', onclick: headForm }, 'Change head'), h('button', { class: 'btn alt', onclick: emergencyForm }, '🚑 Emergency contact')) : null,
     !canEdit && (canRequest || ownOpen) ? h('div', { class: 'card actions-card' }, h('button', { class: 'btn alt', onclick: editFam }, direct ? 'Edit details' : 'Request change'), ownOpen ? h('button', { class: 'btn alt', onclick: addMember }, '+ Add member') : null,
       fam.status === 'rejected' && (ownOpen || isApprover()) ? h('button', { class: 'btn', onclick: async () => { const { error } = await sb.rpc('family_resubmit', { p_id: id }); error ? toast(friendly(error)) : (toast('Resubmitted for approval'), reload()); } }, '↻ Fix done · Resubmit') : null) : null,
     (isApprover() && !offline && !fam.removed_at && fam.status === 'approved') ? h('div', { class: 'card actions-card' }, h('button', { class: 'btn alt', onclick: transfer }, '⇄ Transfer to another location'),

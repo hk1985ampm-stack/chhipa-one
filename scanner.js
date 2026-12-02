@@ -3,7 +3,7 @@ import { sb, h, hi, toast } from './core.js';
 async function openCode(raw) {
   const m = /#verify\/([A-Za-z0-9\-_]+)/.exec(raw) || /ID:([A-Za-z0-9\-_/]+)/.exec(raw) || /^([A-Za-z0-9\-_/]+)$/.exec(raw.trim());
   if (!m) return toast('Not a Chhipa code');
-  let code = m[1];
+  let code = m[1]; if (/^STF_/i.test(code)) { location.hash = '#verify/' + code; return; }
   let { data } = await sb.from('families').select('id').eq('family_code', code).limit(1);
   if (!data || !data.length) { const r = await sb.from('members').select('family_memberships(family_id)').eq('member_code', code).limit(1); data = r.data && r.data[0] && r.data[0].family_memberships.map(x => ({ id: x.family_id })); }
   if (data && data.length) location.hash = '#family/' + data[0].id; else toast('No family found for ' + code);
