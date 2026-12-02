@@ -668,5 +668,11 @@ html.ic-lottie .mm .mi .lt svg{width:100%!important;height:100%!important}
 html.ic-lottie .mm .mi .em,html.ic-lottie .mm .mi>*:not(.lt){position:relative;z-index:1}
 @media(max-width:700px){.actions-card .btn{flex-direction:column;gap:2px}.actions-card .btn small.hi::before{content:none}.actions-card .btn .en,.actions-card .btn small.hi{display:block;white-space:normal;overflow-wrap:normal;word-break:normal}.actions-card .btn:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:700px){.ptable,table.tbl,main table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}}
+/* v40.1 crown sits on the avatar (was floating in the header middle) */
+.avatar{position:relative}
+.avatar .crown,.bell .crown,.homebar .avatar .crown{position:absolute;top:-1px;right:-1px;left:auto;transform:none;font-size:11px;line-height:1;background:rgba(11,36,89,.85);border-radius:50%;padding:1px 2px;z-index:2}
+header.bar>.crown,body>.crown{display:none}
+.alg{position:absolute;inset:0;opacity:.5;pointer-events:none}
+.auth-art .swing,.art-th .swing{animation:swing 6s ease-in-out infinite;transform-origin:50% 0;transform-box:fill-box}@keyframes swing{0%,100%{transform:rotate(-3.5deg)}50%{transform:rotate(3.5deg)}}
 
 /*MODERN-END*/

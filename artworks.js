@@ -1,3 +1,5 @@
+import { ARTS as OLD } from './artclassic.js';
+// v40.1: classic scenes (artclassic.js) + hand-built detail overlays + seamless tile backdrops.
 // Sign-in artworks (Super Admin picks one in Settings → Sign-in artwork).
 // v40: every artwork is a stack of very detailed SEAMLESS vector tiles. Each tile repeats exactly, and slides by exactly one tile length
 // (background-position animation), so the motion loops forever with no jump. Pure SVG + CSS, no images; stops with reduced motion.
@@ -120,7 +122,48 @@ const sunrise = (() => {
   return { n: 'Dome Sunrise', bg: 'linear-gradient(180deg,#5b21b6,#db2777 50%,#fb923c 100%)', layers: [L(W, H, sg, { dx: W, dy: 0, d: 70, op: .9 }), L(320, 320, body, { dx: -320, dy: 320, d: 160, op: .8 }), L(240, 240, sprinkle(240, 240, 20, 51, (r) => spark(2 + r() * 4, `fill="#fff" fill-opacity=".85"`)), { dx: 0, dy: -240, d: 100, tw: 1 })] };
 })();
 
-const ARTS_RAW = { mosque, mandala, aurora, lanterns, garden, desert, unity, bloom, sunrise };
-export const ARTS = Object.fromEntries(Object.entries(ARTS_RAW).map(([k, a]) => [k, { n: a.n, bg: a.bg, svg: a.layers.map(layerHtml).join('') }]));
+// ===================== v40.1 hand-built detail scenes (drawn on top of the classic scenes) =====================
+const starS = (R, r, n) => star(n, R, r).map(p => f2(p[0]) + ',' + f2(p[1])).join(' ');
+const SV = (inner, defs = '') => `<svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>${defs}</defs>${inner}</svg>`;
+const sines = (y, a, f, ph, x0 = 0, x1 = 800, st = 10) => { let d = ''; for (let x = x0; x <= x1; x += st) d += (x === x0 ? 'M' : 'L') + x + ' ' + f2(y + Math.sin(x * f + ph) * a + Math.sin(x * f * 2.7 + ph * 1.9) * a * .3); return d; };
+const onion = (r, h) => `M${-r} 0C${f2(-r * 1.3)} ${f2(-h * .38)} ${f2(-r * .5)} ${f2(-h * .62)} 0 ${-h}C${f2(r * .5)} ${f2(-h * .62)} ${f2(r * 1.3)} ${f2(-h * .38)} ${r} 0Z`;
+const crescent = (s, c) => `<g fill="${c}"><path d="M0 ${-s * 1.7}a${s} ${s} 0 1 0 ${s * .9} ${s * 1.3}a${s * .78} ${s * .78} 0 1 1 ${-s * .9} ${-s * 1.3}z"/><circle cx="${s * .55}" cy="${-s * 1.55}" r="${s * .16}"/></g><line y1="${-s * 1.7 + 2}" y2="0" stroke="${c}" stroke-width="2"/>`;
+const archW = (w, h, a = '') => `<path d="M${-w} 0V${f2(-h * .55)}Q${-w} ${-h} 0 ${-h}Q${w} ${-h} ${w} ${f2(-h * .55)}V0Z" ${a}/>`;
+const lit = (w, h, i) => `<g>${archW(w, h, `fill="#ffd36b" fill-opacity=".85" class="tw${i % 3 ? ' d' + (i % 3 + 1) : ''}"`)}</g>`;
+const dome = (x, y, r, h, fill) => `<g transform="translate(${x} ${y})"><path d="${onion(r, h)}" fill="${fill}"/><path d="${onion(r * .8, h * .8)}" fill="none" stroke="#ffd36b" stroke-opacity=".25" stroke-width=".8"/><g transform="translate(0 ${-h})">${crescent(6, '#ffd36b')}</g></g>`;
+const minaret = (x, H, fill, y0) => { let w = ''; for (let k = 1; k <= 3; k++) w += `<g transform="translate(0 ${-H * (.18 * k)})">${lit(2.6, 9, k + x)}</g>`;
+  return `<g transform="translate(${x} ${y0})" fill="${fill}"><rect x="-9" y="${-H}" width="18" height="${H}"/><rect x="-15" y="${f2(-H * .62)}" width="30" height="5"/><path d="M-13 ${f2(-H * .62)}l2 -12h22l2 12z"/><rect x="-15" y="${f2(-H * .9)}" width="30" height="5"/><rect x="-7" y="${f2(-H * .9 - 28)}" width="14" height="28"/><path d="M-10 ${f2(-H * .9 - 28)}L0 ${f2(-H * .9 - 66)}L10 ${f2(-H * .9 - 28)}z"/><g transform="translate(0 ${f2(-H * .9 - 64)})">${crescent(5, '#ffd36b')}</g>${w}</g>`; };
+const mosqueSil = (y0, sc, fill, far) => { let o = `<g transform="translate(0 ${y0 - 600}) ">`; const F = fill;
+  o += `<rect x="0" y="560" width="800" height="40" fill="${F}"/>`;
+  [60, 740].forEach(x => (o += minaret(x, 190, F, 560))); [185, 615].forEach(x => (o += minaret(x, 250, F, 560)));
+  o += `<g transform="translate(400 560)"><rect x="-130" y="-60" width="260" height="60" fill="${F}"/>`;
+  for (let i = -4; i <= 4; i++) o += `<g transform="translate(${i * 26} 0)">${lit(7, 30, i + 9)}</g>`;
+  o += dome(0, -60, 84, 150, F) + dome(-118, -60, 46, 78, F) + dome(118, -60, 46, 78, F) + dome(-180, -60, 28, 50, F) + dome(180, -60, 28, 50, F) + '</g>';
+  if (!far) { o += `<g fill="#ffd36b" fill-opacity=".55">${Array.from({ length: 20 }, (_, i) => `<g transform="translate(${20 + i * 40} 575) scale(.5)"><polygon points="${starS(9, 3.6, 8)}"/></g>`).join('')}</g>`; }
+  return o + '</g>'; };
+const palm = (x, y, s) => { let f = ''; for (let i = 0; i < 9; i++) { const a = -160 + i * 40, c = Math.cos(a * Math.PI / 180), n = Math.sin(a * Math.PI / 180); f += `<path d="M0 0Q${f2(c * 26)} ${f2(n * 26 - 14)} ${f2(c * 54)} ${f2(n * 40 + 10)}Q${f2(c * 28)} ${f2(n * 24 - 2)} 0 4Z"/>`; }
+  return `<g transform="translate(${x} ${y}) scale(${s})" fill="#1a0d33"><path d="M-4 0Q-10 -40 -2 -90L4 -90Q-2 -40 5 0Z"/><g transform="translate(1 -92)">${f}<circle cx="-4" cy="6" r="4"/><circle cx="5" cy="7" r="4"/></g></g>`; };
+const fanoos = (x, len, c, d) => `<g transform="translate(${x} 0)"><g class="swing" style="animation-duration:${d}s;animation-delay:-${(x % 5)}s"><line y1="0" y2="${len}" stroke="#ffd36b" stroke-width="1.4" stroke-dasharray="4 2"/><g transform="translate(0 ${len})"><circle cy="46" r="52" fill="${c}" opacity=".2" class="glow"/><path d="M-9 0h18l-4 -10h-10z" fill="#ffd36b"/><circle cy="-14" r="3" fill="none" stroke="#ffd36b"/><path d="M-9 0L-24 24V62L-9 86H9L24 62V24L9 0Z" fill="${c}" fill-opacity=".9" stroke="#ffd36b" stroke-width="1.4"/><ellipse cy="44" rx="11" ry="26" fill="#fff6c8" fill-opacity=".85" class="glow"/><path d="M-9 0L-9 86M9 0L9 86M0 0V86M-24 24H24M-24 62H24" stroke="#ffd36b" stroke-opacity=".8" fill="none"/><polygon points="${starS(7, 3, 6)}" transform="translate(-16 43)" fill="#ffd36b"/><polygon points="${starS(7, 3, 6)}" transform="translate(16 43)" fill="#ffd36b"/><path d="M-9 86L0 104L9 86Z" fill="#ffd36b"/><line y1="104" y2="${118 + d}" stroke="#ffd36b" stroke-width="2.4" stroke-dasharray="1 3"/></g></g></g>`;
+const bunting = () => { let o = '<path d="M0 6Q400 74 800 6" fill="none" stroke="#ffd36b" stroke-opacity=".7"/>'; for (let i = 1; i < 22; i++) { const t = i / 22, x = t * 800, y = 6 + 68 * Math.sin(Math.PI * t) * .5 * 2 * .5; const yy = f2(6 + 2 * 0.5 * 68 * t * (1 - t) * 2 / 1); o += `<polygon points="${f2(x - 9)},${yy} ${f2(x + 9)},${yy} ${f2(x)},${f2(+yy + 24)}" fill="${['#ff7e5f', '#ffd36b', '#ff9ecb', '#7ee7d8'][i % 4]}" fill-opacity=".85" stroke="#fff" stroke-opacity=".3"/>`; } return o; };
+const rose = (x, y, r, c) => `<g transform="translate(${x} ${y})">${petals(10, 1, r, r * .3, `fill="${c}" fill-opacity=".85" stroke="#fff" stroke-opacity=".5" stroke-width=".6"`)}${petals(6, 1, r * .6, r * .24, `fill="#fff" fill-opacity=".35"`, 18)}<circle r="${r * .15}" fill="#ffd36b"/></g>`;
+const vine = side => { const m = side ? -1 : 1, X = side ? 800 : 0; let d = `M${X} 0`; const P = []; for (let i = 0; i < 10; i++) { const y = 60 + i * 56, x = X + m * (28 + (i % 2 ? 46 : 8)); P.push([x, y]); d += `Q${f2(x + m * 30)} ${y - 28} ${x} ${y}`; }
+  return `<path d="${d}" stroke="#7ee7b0" stroke-opacity=".75" stroke-width="2.2" fill="none"/>` + P.map(([x, y], i) => `<g transform="translate(${x} ${y}) scale(${m} 1) rotate(${i % 2 ? -30 : 20})"><path d="M0 0Q18 -16 42 -10Q26 10 0 0Z" fill="#7ee7b0" fill-opacity=".6" stroke="#d8fff0" stroke-opacity=".6" stroke-width=".7"/></g>` + (i % 2 ? rose(x + m * 14, y - 6, 15, ['#ff6b9d', '#ffd36b', '#ff9ecb'][i % 3]) : '')).join(''); };
+const ring = (n, R, r, c, o) => `<g fill="${c}" fill-opacity="${o}">${Array.from({ length: n }, (_, i) => `<circle cx="${f2(Math.cos(i / n * 6.2832) * R)}" cy="${f2(Math.sin(i / n * 6.2832) * R)}" r="${r}"/>`).join('')}</g>`;
+
+const OVER = {
+  mosque: SV(`<g opacity=".9">${mosqueSil(600, 1, '#243a9a', true).replace('translate(0 0)', 'translate(0 -10)')}</g><g transform="translate(0 6)">${mosqueSil(600, 1, '#070b2e')}</g><rect y="590" width="800" height="10" fill="#070b2e"/>`),
+  desert: SV(`<g fill="#ffd36b" fill-opacity=".5" transform="translate(640 392)"><g transform="scale(.7)"><rect x="-6" y="-60" width="12" height="60"/><path d="M-9 -60L0 -88L9 -60Z"/><path d="${onion(30, 36)}" transform="translate(-34 0)"/><path d="${onion(30, 36)}" transform="translate(34 0)"/><g transform="translate(0 -88)">${crescent(4, '#ffd36b')}</g></g></g>
+    <path d="${sines(450, 9, .012, 0)}V600H0Z" fill="#3a1a52" fill-opacity=".55"/>${[0, 1, 2, 3, 4, 5].map(i => `<path d="${sines(470 + i * 18, 6 + i, .016 + i * .002, i)}" fill="none" stroke="#ffcf9a" stroke-opacity="${(.1 + i * .035).toFixed(2)}" stroke-width="1.1"/>`).join('')}
+    <path d="${sines(560, 10, .01, 2)}V600H0Z" fill="#1c0b30" fill-opacity=".75"/>${palm(78, 560, 1.15)}${palm(128, 568, .8)}${palm(716, 566, 1)}${palm(668, 572, .66)}
+    <g stroke="#1c0b30" stroke-width="2" fill="none">${Array.from({ length: 26 }, (_, i) => `<path d="M${20 + i * 31} 600q${(i % 3) * 3 - 3} -${14 + (i * 7) % 12} ${(i % 2) * 6 - 3} -${20 + (i * 5) % 14}"/>`).join('')}</g>`),
+  sunrise: SV(`<g opacity=".95">${mosqueSil(600, 1, '#2a0d3f')}</g><g fill="#ffd36b" fill-opacity=".5">${ring(0, 0, 0, '#fff', 0)}</g>`),
+  lanterns: SV(`${bunting()}${fanoos(90, 70, '#ff7e5f', 6)}${fanoos(260, 130, '#ffb347', 7.5)}${fanoos(400, 50, '#ff6b9d', 6.5)}${fanoos(540, 120, '#ffd36b', 8)}${fanoos(710, 80, '#ff7e5f', 7)}`),
+  garden: SV(`${vine(0)}${vine(1)}<g fill="none" stroke="#ffd36b" stroke-opacity=".5">${Array.from({ length: 9 }, (_, i) => `<path d="M${100 + i * 75} 600V548Q${100 + i * 75} 520 ${137 + i * 75} 506Q${174 + i * 75} 520 ${174 + i * 75} 548V600" />`).join('')}</g>`),
+  mandala: SV(`<g transform="translate(400 300)"><g class="spin" style="animation-duration:200s">${ring(48, 286, 2.6, '#ffd36b', .8)}${ring(36, 262, 1.6, '#fff', .8)}<circle r="298" fill="none" stroke="#ffd36b" stroke-opacity=".35" stroke-dasharray="1 7"/></g><g class="spin r" style="animation-duration:150s"><polygon points="${starS(240, 214, 32)}" fill="none" stroke="#fff" stroke-opacity=".3"/><polygon points="${starS(176, 120, 16)}" fill="#ffd36b" fill-opacity=".08" stroke="#ffd36b" stroke-opacity=".55"/>${petals(24, 190, 38, 7, 'fill="#7ee7d8" fill-opacity=".3" stroke="#7ee7d8" stroke-opacity=".7" stroke-width=".8"')}</g><g class="spin" style="animation-duration:90s"><polygon points="${starS(96, 58, 12)}" fill="#ff8fb8" fill-opacity=".25" stroke="#fff" stroke-opacity=".6"/>${ring(12, 70, 3, '#fff', .9)}<circle r="40" fill="none" stroke="#ffd36b" stroke-width="1.2"/></g></g>`),
+  aurora: '', unity: '', bloom: ''
+};
+
+const TILE_OF = { mosque, mandala, aurora, lanterns, garden, desert, unity, bloom, sunrise };
+export const ARTS = Object.fromEntries(Object.entries(OLD).map(([k, a]) => [k, { n: a.n, bg: a.bg, svg: `<div class="alg">${(TILE_OF[k] ? TILE_OF[k].layers : []).map(layerHtml).join('')}</div>` + a.svg + (OVER[k] || '') }]));
 export const artId = id => (ARTS[id] ? id : 'mosque');
 export function artLayer(id, h) { const a = ARTS[artId(id)], d = h('div', { class: 'auth-art' }); d.innerHTML = a.svg + '<i class="fl f1"></i><i class="fl f2"></i><i class="fl f3"></i><i class="fl f4"></i><i class="fl f5"></i><i class="fl f6"></i>'; return d; }

@@ -6,7 +6,7 @@ import { SECTION_ORDER } from './nav.js';
 import { bannerStrip, communityOf, bn, VISION } from './banner.js';
 import { logoImg, brandName, brandSub, brand } from './brand.js';
 
-const APP_VERSION = 'v40 · Aligned tables, new artwork, public forms, Lottie, Hindi PDFs, un-merge';
+const APP_VERSION = 'v40b · Aligned tables, new artwork, public forms, Lottie, Hindi PDFs, un-merge';
 const tile = (href, en, hindi, soon, badge) =>
   h(soon ? 'div' : 'a', { class: 'tile' + (soon ? ' soon' : ''), href: soon ? null : href },
     h('span', { class: 'en' }, en), h('span', { class: 'hi' }, lang.v === 'ur' ? (UR[en] || hindi) : hindi), soon ? h('span', { class: 'tag' }, 'Coming in Phase ' + soon) : null, badge ? h('span', { class: 'badge' }, String(badge)) : null);
@@ -33,7 +33,7 @@ const vision = () => h('section', { class: 'vis' }, h('b', {}, '🌟 Our Vision'
 
 async function fileCheck() {
   const miss = [];
-  for (const f of ['auth.js', 'profile.js', 'inbox.js', 'settings.js', 'appsettings.js', 'decorate.js', 'ui.js', 'nav.js', 'dashboard.js', 'matrimony.js', 'recipients.js', 'banner.js', 'unitext.js', 'lottie.js', 'lottie.min.js', 'publicform.js', 'crop.js', 'verify.js', 'modern.css', 'directory.js', 'jobs.js', 'forms.js', 'emoji.js', 'artworks.js']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) miss.push(f); } catch {} }
+  for (const f of ['auth.js', 'profile.js', 'inbox.js', 'settings.js', 'appsettings.js', 'decorate.js', 'ui.js', 'nav.js', 'dashboard.js', 'matrimony.js', 'recipients.js', 'banner.js', 'unitext.js', 'artclassic.js', 'lottie.js', 'lottie.min.js', 'publicform.js', 'crop.js', 'verify.js', 'modern.css', 'directory.js', 'jobs.js', 'forms.js', 'emoji.js', 'artworks.js']) { try { const r = await fetch(f, { cache: 'no-cache' }); if (!r.ok) miss.push(f); } catch {} }
   try { const t = await (await fetch('app.js', { cache: 'no-cache' })).text(); if (!t.includes('appsettings')) miss.push('app.js (old copy)'); } catch {}
   return miss;
 }
